@@ -1,136 +1,941 @@
 <!DOCTYPE html>
 <html lang="ko">
-
 <head>
-    <title>New Feature Full Bleed</title>
+    <title>New Carousel</title>
+
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <!-- s: 2022.03.15 VAC 광고 세팅 중 웹사이트 확인을 위한 tag -->
-    <meta name="google-site-verification" content="Y5FXtKRkwrMXPsNBUlQe-3vZp4mtp_PZRy1jmEyp6wM">
-    <!-- e: 2022.03.15 VAC 광고 세팅 중 웹사이트 확인을 위한 tag -->
-    <meta name="thumbnail" content="" alt="">
-    <meta property="og:url" content="//www.samsung.com/sec/">
-    <meta property="og:image" content="//images.samsung.com/kdp/st/1/5ab39f9a-9f76-4be5-b7e2-ecf40795aade.png">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Samsung sec">
-    <meta property="og:locale" content="ko">
-    <meta property="og:title" content="Samsung 대한민국 | 모바일 | TV | 가전 | IT">
-    <meta property="og:description" content="모바일 | TV | 가전 | IT">
-    <meta property="og:country-name" content="sec">
-    <meta itemprop="name" content="Samsung sec">
-    <meta itemprop="image" content="">
-    <meta itemprop="url" content="//www.samsung.com/sec/">
-    <meta itemprop="description" content="모바일 | TV | 가전 | IT">
-    <meta itemprop="keywords" content="모바일 | TV | 가전 | IT">
-    <!-- <link rel="preconnect" href="https://images.samsung.com" crossorigin=""> -->
-    <link rel="dns-prefetch" href="https://images.samsung.com">
-    <link rel="shortcut icon" href="https://www.samsung.com/sec/static/_images/favicon.ico">
-    <!-- <link rel="apple-touch-icon" href="" sizes=""> -->
-    <link rel="stylesheet" href="https://images.samsung.com/kdp/script/jquery-ui/jquery-ui.min.css">
-    <link rel="stylesheet" href="https://www.samsung.com/sec/static/_css/swiper.min.css">
-    <link rel="stylesheet" href="https://www.samsung.com/sec/static/_css/reset.css">
-    <link rel="stylesheet" href="https://www.samsung.com/sec/static/_css/common.css">
-    <link rel="stylesheet" href="https://www.samsung.com/sec/static/_css/component.css">
-    <link rel="stylesheet" href="https://www.samsung.com/sec/static/_css/layout.css">
-    <link rel="stylesheet" href="https://www.samsung.com/sec/static/_css/content_part02.css">
-    <link rel="stylesheet" href="https://www.samsung.com/sec/static/_css/content_part03.css">
-    <link rel="stylesheet" href="https://www.samsung.com/sec/static/_css/content_part05.css">
-    <link rel="stylesheet" href="https://www.samsung.com/sec/static/_css/content_part06.css">
-    <!-- New Component CSS -->
-    <link rel="stylesheet" href="https://www.samsung.com/sec/static/_css/newComponent.css">
-    <!-- KDP-144981: 로컬 개선 CSS 적용 -->
-    <link rel="stylesheet" href="./component.css">
 
-    <!-- carousel과 동일한 삼성 공통 의존성. 로드 순서를 유지한다. -->
-    <script src="https://www.samsung.com/sec/static/_script/swiper.min.js"></script>
-    <script src="https://www.samsung.com/sec/static/_script/base.js"></script>
-    <!-- New Component JS -->
-    <script src="https://www.samsung.com/sec/static/_script/newComponent.js"></script>
-</head> 
+    <link rel="stylesheet" href="/sec/static/_css/reset.css">
+    <link rel="stylesheet" href="/sec/static/_css/style.css">
+	<link rel="stylesheet" href="/sec/static/_css/content_part01.css">
+    <link rel="stylesheet" href="/sec/static/_css/component.css">
+    <link rel="stylesheet" href="/sec/static/_css/jquery-ui.min.css">
+    <script src="/sec/static/_script/jquery-3.3.1.min.js"></script>
+    <script src="/sec/static/_script/jquery-ui.min.js"></script>
+    <script src="/sec/static/_script/slick.js"></script>
+    <script src="/sec/static/_script/base.js"></script>
+    <!-- <script src="https://players.brightcove.net/923136708001/BJmCHrmIb_default/index.min.js"></script> -->
+    <style>
+        @font-face {
+        font-family:'Samsung Sharp Sans normal';
+        font-style:normal;
+        font-weight:normal;
+        src:url('/sec/static/_font/SamsungSharpSans.eot');
+        src:url('/sec/static/_font/SamsungSharpSans.eot?#iefix') format("embedded-opentype"),
+            url('/sec/static/_font/SamsungSharpSans.woff2') format("woff2"),
+            url('/sec/static/_font/SamsungSharpSans.woff') format("woff");
+    }
 
+    @font-face {
+        font-family:'Samsung Sharp Sans';
+        font-style:normal;
+        font-weight:bold;
+        src:url('/sec/static/_font/SamsungSharpSans-Bold.eot');
+        src:url('/sec/static/_font/SamsungSharpSans-Bold.eot?#iefix') format("embedded-opentype"),
+            url('/sec/static/_font/SamsungSharpSans-Bold.woff2') format("woff2"),
+            url('/sec/static/_font/SamsungSharpSans-Bold.woff') format("woff");
+    }
+
+    @font-face {
+        font-family:'SamsungOneKorean';
+        font-style:normal;
+        font-weight:normal;
+        src:url('/sec/static/_font/SamsungOneKorean-400.eot');
+        src:url('/sec/static/_font/SamsungOneKorean-400.eot?#iefix') format("embedded-opentype"),
+            url('/sec/static/_font/SamsungOneKorean-400.woff2') format("woff2"),
+            url('/sec/static/_font/SamsungOneKorean-400.woff') format("woff");
+    }
+    @font-face {
+        font-family:'SamsungOneKorean';
+        font-style:normal;
+        font-weight:bold;
+        src:url('/sec/static/_font/SamsungOneKorean-700.eot');
+        src:url('/sec/static/_font/SamsungOneKorean-700.eot?#iefix') format("embedded-opentype"),
+            url('/sec/static/_font/SamsungOneKorean-700.woff2') format("woff2"),
+            url('/sec/static/_font/SamsungOneKorean-700.woff') format("woff");
+    }
+
+    /* 21-11-01 NEW KOR font */
+    @font-face {
+        font-family:'Samsung Korea Sans';
+        font-style:normal;
+        font-weight:normal;
+        src:url('/sec/static/_font/_kor_sans/SamsungKoreanSans-Medium.eot');
+        src:url('/sec/static/_font/_kor_sans/SamsungKoreanSans-Medium.eot?#iefix') format("embedded-opentype"),
+            url('/sec/static/_font/_kor_sans/SamsungKoreanSans-Medium.woff2') format("woff2"),
+            url('/sec/static/_font/_kor_sans/SamsungKoreanSans-Medium.woff') format("woff");
+    }
+    @font-face {
+        font-family:'Samsung Korea Sans';
+        font-style:normal;
+        font-weight:bold;
+        src:url('/sec/static/_font/_kor_sans/SamsungKoreanSans-Bold.eot');
+        src:url('/sec/static/_font/_kor_sans/SamsungKoreanSans-Bold.eot?#iefix') format("embedded-opentype"),
+            url('/sec/static/_font/_kor_sans/SamsungKoreanSans-Bold.woff2') format("woff2"),
+            url('/sec/static/_font/_kor_sans/SamsungKoreanSans-Bold.woff') format("woff");
+    }
+    /* 삼성 'AS-IS'에서 적용된 폰트 */
+    @font-face {
+        font-family:'samsungIcon';
+        font-style:normal;
+        font-weight:normal;
+        src:url('/sec/static/_font/samsungIcon.woff') format("woff");
+    }
+    </style>
+	<style>
+		
+
+/* KDP-123706 */
+.wrap-component.new-component-v2.carousel-container .component-contents {height:auto;}
+.wrap-component.new-component-v2.carousel-container .hidden {display:none;}
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider {position:relative;height:100%;}
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider .slick-arrow {width:56px;height:56px;transition:top .1s;box-shadow:none;background-color:transparent;background-repeat:no-repeat;background-position:50% 50%;background-size: cover;}
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider .slick-arrow.slick-prev {left:0;}
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider .slick-arrow.slick-next {right:0;}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-blk .slick-slider.arr-line .slick-arrow.slick-prev::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.412' height='40' viewBox='0 0 22.412 40'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M21 38 1 20 21 2' data-name='path 2045'/%3E%3Cpath fill='none' d='M22 40H0V0h22z' data-name='rectangle 21548'/%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-blk .slick-slider.arr-line .slick-arrow.slick-next::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.412' height='40' viewBox='0 0 22.412 40'%3E%3Cg fill='none'%3E%3Cpath stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m1.412 2 20 18-20 18' data-name='path 304'/%3E%3Cpath d='M.412 0h22v40h-22z' data-name='rectangle 1741'/%3E%3C/g%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-blk .slick-slider.arr-line .slick-arrow.slick-prev:hover::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.412' height='40' viewBox='0 0 22.412 40'%3E%3Cpath fill='none' stroke='%238f8f8f' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M21 38 1 20 21 2' data-name='path 2045'/%3E%3Cpath fill='none' d='M22 40H0V0h22z' data-name='rectangle 21548'/%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-blk .slick-slider.arr-line .slick-arrow.slick-next:hover::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.412' height='40' viewBox='0 0 22.412 40'%3E%3Cg fill='none'%3E%3Cpath stroke='%238f8f8f' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m1.412 2 20 18-20 18' data-name='path 304'/%3E%3Cpath d='M.412 0h22v40h-22z' data-name='rectangle 1741'/%3E%3C/g%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-blk .slick-slider.arr-circle .slick-arrow.slick-prev::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg data-name='group 5589' transform='translate(8 8)'%3E%3Ccircle cx='20' cy='20' r='20' fill='rgba(0,0,0,0.5)' data-name='타원 2'/%3E%3Cpath fill='%23fff' d='m24.008 12.077-.864-.9L13.922 20l9.222 8.827.864-.9L15.73 20Z' data-name='path 587'/%3E%3C/g%3E%3C/svg%3E");transform:rotate(0);}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-blk .slick-slider.arr-circle .slick-arrow.slick-next::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg data-name='group 5589' transform='translate(8 8)'%3E%3Ccircle cx='20' cy='20' r='20' fill='rgba(0,0,0,0.5)' data-name='타원 2'/%3E%3Cpath fill='%23fff' d='m15.992 12.077.864-.9L26.078 20l-9.222 8.827-.864-.9L24.27 20Z' data-name='path 587'/%3E%3C/g%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-blk .slick-slider.arr-circle .slick-arrow.slick-prev:hover::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg data-name='group 5589' transform='translate(8 8)'%3E%3Ccircle cx='20' cy='20' r='20' data-name='타원 2'/%3E%3Cg data-name='group 5588'%3E%3Cpath fill='%23fff' d='m24.008 12.077-.864-.9L13.922 20l9.222 8.827.864-.9L15.73 20Z' data-name='path 587'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-blk .slick-slider.arr-circle .slick-arrow.slick-next:hover::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg data-name='group 5589' transform='translate(8 8)'%3E%3Ccircle cx='20' cy='20' r='20' data-name='타원 2'/%3E%3Cg data-name='group 5588'%3E%3Cpath fill='%23fff' d='m15.992 12.077.864-.9L26.078 20l-9.222 8.827-.864-.9L24.27 20Z' data-name='path 587'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-wht .slick-slider.arr-line .slick-arrow.slick-prev::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.412' height='40' viewBox='0 0 22.412 40'%3E%3Cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M21 38 1 20 21 2' data-name='path 2045'/%3E%3Cpath fill='none' d='M22 40H0V0h22z' data-name='rectangle 21548'/%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-wht .slick-slider.arr-line .slick-arrow.slick-next::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.412' height='40' viewBox='0 0 22.412 40'%3E%3Cg fill='none'%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m1.412 2 20 18-20 18' data-name='path 304'/%3E%3Cpath d='M.412 0h22v40h-22z' data-name='rectangle 1741'/%3E%3C/g%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-wht .slick-slider.arr-line .slick-arrow.slick-prev:hover::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.412' height='40' viewBox='0 0 22.412 40'%3E%3Cpath fill='none' stroke='%23aaa' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M21 38 1 20 21 2' data-name='path 2045'/%3E%3Cpath fill='none' d='M22 40H0V0h22z' data-name='rectangle 21548'/%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-wht .slick-slider.arr-line .slick-arrow.slick-next:hover::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22.412' height='40' viewBox='0 0 22.412 40'%3E%3Cg fill='none'%3E%3Cpath stroke='%23aaa' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m1.412 2 20 18-20 18' data-name='path 304'/%3E%3Cpath d='M.412 0h22v40h-22z' data-name='rectangle 1741'/%3E%3C/g%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-wht .slick-slider.arr-circle .slick-arrow.slick-prev::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg data-name='group 5589' transform='translate(8 8)'%3E%3Ccircle cx='20' cy='20' r='20' fill='rgba(255,255,255,0.5)' data-name='타원 2'/%3E%3Cpath d='m24.008 12.077-.864-.9L13.922 20l9.222 8.827.864-.9L15.73 20Z' data-name='path 587'/%3E%3C/g%3E%3C/svg%3E");transform:rotate(0);}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-wht .slick-slider.arr-circle .slick-arrow.slick-next::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg data-name='group 5589' transform='translate(8 8)'%3E%3Ccircle cx='20' cy='20' r='20' fill='rgba(255,255,255,0.5)' data-name='타원 2'/%3E%3Cpath d='m15.992 12.077.864-.9L26.078 20l-9.222 8.827-.864-.9L24.27 20Z' data-name='path 587'/%3E%3C/g%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-wht .slick-slider.arr-circle .slick-arrow.slick-prev:hover::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg data-name='group 5589' transform='translate(8 8)'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23fff' data-name='타원 2'/%3E%3Cg data-name='group 5588'%3E%3Cpath d='m24.008 12.077-.864-.9L13.922 20l9.222 8.827.864-.9L15.73 20Z' data-name='path 587'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.arrow-wht .slick-slider.arr-circle .slick-arrow.slick-next:hover::after {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg data-name='group 5589' transform='translate(8 8)'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23fff' data-name='타원 2'/%3E%3Cg data-name='group 5588'%3E%3Cpath d='m15.992 12.077.864-.9L26.078 20l-9.222 8.827-.864-.9L24.27 20Z' data-name='path 587'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider.ind-dot ~ .slider-controls .wrap-controls {display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:0 8px;background:rgba(255, 255, 255, .9);border:1px solid #E5E5E5;height:24px;border-radius:12px 12px;}
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider.ind-dot ~ .slider-controls .slick-dots {display:inline-flex;gap:4px;}
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider.ind-dot .slick-dots li ~ li,
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider.ind-dot ~ .slider-controls .slick-dots li,
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider.ind-dot ~ .slider-controls .slick-dots li ~ li {margin:0;}
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-list {height:100%;}
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-track {display:flex;align-items:flex-start;min-height:0;}
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-slide.visual {display:grid;grid-template-columns: minmax(0,1fr);grid-template-rows:auto auto auto auto;grid-template-areas:"title" "image" "disc" "btmdisc";gap:0;align-content:start;height:auto;min-height:0;will-change:opacity;}
+.wrap-component.new-component-v2.carousel-container .component-contents .slider-controls {margin-top:50px;}
+.wrap-component.new-component-v2.carousel-container .component-contents .slider-controls .slide-btn {margin-left:0;}
+.wrap-component.new-component-v2.carousel-container .component-contents .slider-controls .slide-btn.slide-play,
+.wrap-component.new-component-v2.carousel-container .component-contents .slider-controls .slide-btn.slide-pause {width:16px;height:16px;background-size:cover;}
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider.ind-in ~ .slider-controls {margin:0;bottom:66px;}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-blk .slick-slider.ind-dot ~ .slider-controls .slick-dots li button:after {background:#757575;}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-blk .slick-slider.ind-dot ~ .slider-controls .slick-dots li.slick-active button:after {background:#fff;}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-blk .slick-slider.ind-dot ~ .slider-controls .wrap-controls {background:#000;border-color:#000;}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-blk .slick-slider.ind-dot ~ .slider-controls .slide-btn.slide-pause {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' data-name='Control item' viewBox='0 0 16 16'%3E%3Cpath fill='none' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M9.5 14.584a.584.584 0 0 1-.583-.552V2a.584.584 0 0 1 .551-.583H12.5a.584.584 0 0 1 .582.551V14a.584.584 0 0 1-.551.582H9.5Zm-6 0a.584.584 0 0 1-.583-.552V2a.584.584 0 0 1 .551-.583H6.5a.584.584 0 0 1 .582.551V14a.584.584 0 0 1-.551.582H3.5Z' data-name='Icon / Bold / Media / Pause'/%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-blk .slick-slider.ind-dot ~ .slider-controls .slide-btn.slide-play {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cg data-name='group 5585'%3E%3Cg data-name='group 5584'%3E%3Cpath fill='%23fff' d='M3.523 1.154a.92.92 0 0 1 .882.062l.037.024 8.725 5.978a.938.938 0 0 1 .035 1.538l-.035.026-8.725 5.978a.96.96 0 0 1-.539.17.9.9 0 0 1-.418-.1.92.92 0 0 1-.484-.785V2a.92.92 0 0 1 .449-.807l.036-.02z' data-name='path 585'/%3E%3C/g%3E%3C/g%3E%3Cpath fill='none' d='M0 0h16v16H0z' data-name='rectangle 1725'/%3E%3C/svg%3E");}
+
+.wrap-component.new-component-v2.carousel-container .component-contents.control-wht .slick-slider.ind-dot ~ .slider-controls .slick-dots li button:after {background:rgba(0, 0, 0, .4);}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-wht .slick-slider.ind-dot ~ .slider-controls .slick-dots li.slick-active button:after {background:#000;}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-wht .slick-slider.ind-dot ~ .slider-controls .wrap-controls {background:rgba(255, 255, 255, .9);border-color:rgba(0, 0, 0, .1);}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-wht .slick-slider.ind-dot ~ .slider-controls .slide-btn.slide-pause {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' data-name='Control item' viewBox='0 0 16 16'%3E%3Cpath fill='none' d='M0 0h16v16H0z'/%3E%3Cpath d='M9.5 14.584a.584.584 0 0 1-.583-.552V2a.584.584 0 0 1 .551-.583H12.5a.584.584 0 0 1 .582.551V14a.584.584 0 0 1-.551.582H9.5Zm-6 0a.584.584 0 0 1-.583-.552V2a.584.584 0 0 1 .551-.583H6.5a.584.584 0 0 1 .582.551V14a.584.584 0 0 1-.551.582H3.5Z' data-name='Icon / Bold / Media / Pause'/%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-wht .slick-slider.ind-dot ~ .slider-controls .slide-btn.slide-play {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cg data-name='group 5585'%3E%3Cg data-name='group 5584'%3E%3Cpath d='M3.523 1.154a.92.92 0 0 1 .882.062l.037.024 8.725 5.978a.938.938 0 0 1 .035 1.538l-.035.026-8.725 5.978a.96.96 0 0 1-.539.17.9.9 0 0 1-.418-.1.92.92 0 0 1-.484-.785V2a.92.92 0 0 1 .449-.807l.036-.02z' data-name='path 585'/%3E%3C/g%3E%3C/g%3E%3Cpath fill='none' d='M0 0h16v16H0z' data-name='rectangle 1725'/%3E%3C/svg%3E");}
+
+.wrap-component.new-component-v2.carousel-container .component-contents.control-gry .slick-slider.ind-dot ~ .slider-controls .slick-dots li button:after {background:rgba(0, 0, 0, .4);}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-gry .slick-slider.ind-dot ~ .slider-controls .slick-dots li.slick-active button:after {background:#000;}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-gry .slick-slider.ind-dot ~ .slider-controls .wrap-controls {background:rgba(247, 247, 247, .9);border-color:rgba(0,0,0,.1);}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-gry .slick-slider.ind-dot ~ .slider-controls .slide-btn.slide-pause {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' data-name='Control item' viewBox='0 0 16 16'%3E%3Cpath fill='none' d='M0 0h16v16H0z'/%3E%3Cpath d='M9.5 14.584a.584.584 0 0 1-.583-.552V2a.584.584 0 0 1 .551-.583H12.5a.584.584 0 0 1 .582.551V14a.584.584 0 0 1-.551.582H9.5Zm-6 0a.584.584 0 0 1-.583-.552V2a.584.584 0 0 1 .551-.583H6.5a.584.584 0 0 1 .582.551V14a.584.584 0 0 1-.551.582H3.5Z' data-name='Icon / Bold / Media / Pause'/%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-gry .slick-slider.ind-dot ~ .slider-controls .slide-btn.slide-play {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cg data-name='group 5585'%3E%3Cg data-name='group 5584'%3E%3Cpath d='M3.523 1.154a.92.92 0 0 1 .882.062l.037.024 8.725 5.978a.938.938 0 0 1 .035 1.538l-.035.026-8.725 5.978a.96.96 0 0 1-.539.17.9.9 0 0 1-.418-.1.92.92 0 0 1-.484-.785V2a.92.92 0 0 1 .449-.807l.036-.02z' data-name='path 585'/%3E%3C/g%3E%3C/g%3E%3Cpath fill='none' d='M0 0h16v16H0z' data-name='rectangle 1725'/%3E%3C/svg%3E");}
+
+.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider.ind-line ~ .slider-controls .slick-dots li button span {opacity:1;font-size:14px;letter-spacing:0;line-height:18px;}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-wht .slick-slider.ind-line ~ .slider-controls .slick-dots li button span {color:#fff !important;}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-wht .slick-slider.ind-line ~ .slider-controls .slick-dots li button:before {background: rgba(255, 255, 255, .45);}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-wht .slick-slider.ind-line ~ .slider-controls .slick-dots li.slick-active button:after {background:rgba(255, 255, 255, 1)}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-wht .slick-slider.ind-line ~ .slider-controls .slide-btn.slide-pause {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' data-name='Control item' viewBox='0 0 16 16'%3E%3Cpath fill='none' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M9.5 14.584a.584.584 0 0 1-.583-.552V2a.584.584 0 0 1 .551-.583H12.5a.584.584 0 0 1 .582.551V14a.584.584 0 0 1-.551.582H9.5Zm-6 0a.584.584 0 0 1-.583-.552V2a.584.584 0 0 1 .551-.583H6.5a.584.584 0 0 1 .582.551V14a.584.584 0 0 1-.551.582H3.5Z' data-name='Icon / Bold / Media / Pause'/%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-wht .slick-slider.ind-line ~ .slider-controls .slide-btn.slide-play  {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cg data-name='group 5585'%3E%3Cg data-name='group 5584'%3E%3Cpath fill='%23fff' d='M3.523 1.154a.92.92 0 0 1 .882.062l.037.024 8.725 5.978a.938.938 0 0 1 .035 1.538l-.035.026-8.725 5.978a.96.96 0 0 1-.539.17.9.9 0 0 1-.418-.1.92.92 0 0 1-.484-.785V2a.92.92 0 0 1 .449-.807l.036-.02z' data-name='path 585'/%3E%3C/g%3E%3C/g%3E%3Cpath fill='none' d='M0 0h16v16H0z' data-name='rectangle 1725'/%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-gry .slick-slider.ind-line ~ .slider-controls .slick-dots li button span {color:#000 !important;}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-gry .slick-slider.ind-line ~ .slider-controls .slick-dots li button:before {background: rgba(0, 0, 0, .4);}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-gry .slick-slider.ind-line ~ .slider-controls .slick-dots li.slick-active button:after {background:#000}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-gry .slick-slider.ind-line ~ .slider-controls .slide-btn.slide-pause {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' data-name='Control item' viewBox='0 0 16 16'%3E%3Cpath fill='none' d='M0 0h16v16H0z'/%3E%3Cpath d='M9.5 14.584a.584.584 0 0 1-.583-.552V2a.584.584 0 0 1 .551-.583H12.5a.584.584 0 0 1 .582.551V14a.584.584 0 0 1-.551.582H9.5Zm-6 0a.584.584 0 0 1-.583-.552V2a.584.584 0 0 1 .551-.583H6.5a.584.584 0 0 1 .582.551V14a.584.584 0 0 1-.551.582H3.5Z' data-name='Icon / Bold / Media / Pause'/%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-gry .slick-slider.ind-line ~ .slider-controls .slide-btn.slide-play {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cg data-name='group 5585'%3E%3Cg data-name='group 5584'%3E%3Cpath d='M3.523 1.154a.92.92 0 0 1 .882.062l.037.024 8.725 5.978a.938.938 0 0 1 .035 1.538l-.035.026-8.725 5.978a.96.96 0 0 1-.539.17.9.9 0 0 1-.418-.1.92.92 0 0 1-.484-.785V2a.92.92 0 0 1 .449-.807l.036-.02z' data-name='path 585'/%3E%3C/g%3E%3C/g%3E%3Cpath fill='none' d='M0 0h16v16H0z' data-name='rectangle 1725'/%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-blk .slick-slider.ind-line ~ .slider-controls .slick-dots li button span {color:#000 !important;}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-blk .slick-slider.ind-line ~ .slider-controls .slick-dots li button:before {background: rgba(0, 0, 0, .40);}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-blk .slick-slider.ind-line ~ .slider-controls .slick-dots li.slick-active button:after {background:rgba(0, 0, 0, 1)}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-blk .slick-slider.ind-line ~ .slider-controls .slide-btn.slide-pause {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' data-name='Control item' viewBox='0 0 16 16'%3E%3Cpath fill='none' d='M0 0h16v16H0z'/%3E%3Cpath d='M9.5 14.584a.584.584 0 0 1-.583-.552V2a.584.584 0 0 1 .551-.583H12.5a.584.584 0 0 1 .582.551V14a.584.584 0 0 1-.551.582H9.5Zm-6 0a.584.584 0 0 1-.583-.552V2a.584.584 0 0 1 .551-.583H6.5a.584.584 0 0 1 .582.551V14a.584.584 0 0 1-.551.582H3.5Z' data-name='Icon / Bold / Media / Pause'/%3E%3C/svg%3E");}
+.wrap-component.new-component-v2.carousel-container .component-contents.control-blk .slick-slider.ind-line ~ .slider-controls .slide-btn.slide-play {background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cg data-name='group 5585'%3E%3Cg data-name='group 5584'%3E%3Cpath d='M3.523 1.154a.92.92 0 0 1 .882.062l.037.024 8.725 5.978a.938.938 0 0 1 .035 1.538l-.035.026-8.725 5.978a.96.96 0 0 1-.539.17.9.9 0 0 1-.418-.1.92.92 0 0 1-.484-.785V2a.92.92 0 0 1 .449-.807l.036-.02z' data-name='path 585'/%3E%3C/g%3E%3C/g%3E%3Cpath fill='none' d='M0 0h16v16H0z' data-name='rectangle 1725'/%3E%3C/svg%3E");}
+
+.wrap-component.new-component-v2.carousel-container .component-contents .component-text {position:static;display:contents;width:100%;}
+.wrap-component.new-component-v2.carousel-container .component-contents .component-text .component-text-inner {height:100%;display:contents;text-align:inherit;}
+.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title {grid-area:title;display:grid;position:static;min-width:0;height:auto;}
+.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title .title {margin:0;font-family:'Samsung Sharp Sans','SamsungOneKorean', Dotum, '돋움', sans-serif;/*font-weight:700;font-size:46px;letter-spacing:-.2px;line-height:61px;*/}
+.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title .sub {margin:0;/*font-weight:700;font-size:28px;letter-spacing:-.2px;line-height:37px;*/}
+.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title .sub.below {padding-top:25px;font-weight:700;font-size:28px;letter-spacing:-.2px;line-height:37px;}
+.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title .sub.above {display:none;}
+.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title .desc {padding-top:25px;/*font-weight:400;font-size:20px;letter-spacing:-.2px;line-height:28px;*/}
+.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-disc {grid-area:disc;position:static;min-width:0;height:auto;margin-top:20px;padding:0 20px;}
+.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-disc .disc {font-weight:400;font-size:14px;letter-spacing:-.5px;line-height:18px;}
+.wrap-component.new-component-v2.carousel-container .component-contents .component-text .hidden {display:none;}
+.wrap-component.new-component-v2.carousel-container .component-contents .box-disc:is(.hidden, [hidden], [data-disc-empty]),
+.wrap-component.new-component-v2.carousel-container .component-contents .box-disc .disc:is(.hidden, [hidden], [data-disc-empty]) {display:none !important;}
+.wrap-component.new-component-v2.carousel-container .component-contents .component-text[class*='txt-mid-']:before {content:none;}
+.wrap-component.new-component-v2.carousel-container .component-contents .visual-area {position:static;min-width:0;min-height:640px;height:auto;margin-top:50px;}
+.wrap-component.new-component-v2.carousel-container .component-contents .visual-area {grid-area:image;position:static;min-width:0;}
+.wrap-component.new-component-v2.carousel-container .component-contents .visual-area picture {display:block;overflow:hidden;height:640px;}
+.wrap-component.new-component-v2.carousel-container .component-contents .visual-area img {display:block;width:100%;height:auto;}
+.wrap-component.new-component-v2.carousel-container .component-contents .visual-area.vdoDim {position: relative;height:auto;background:none;}
+.wrap-component.new-component-v2.carousel-container .component-contents .bottom-disc {grid-area:btmdisc;position:static;min-width:0;height:auto;padding:0 20px;}
+.wrap-component.new-component-v2.carousel-container .component-contents .bottom-disc .disc {margin-top:50px;font-weight:400;font-size:14px;letter-spacing:-.5px;line-height:18px;}
+@media screen and (max-width: 1440px) {
+	.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider.arr-circle .slick-arrow:after {background-size:cover;}
+}
+@media screen and (max-width: 1100px) {
+	.wrap-component.new-component-v2.carousel-container .component-contents .visual-area picture {height:auto;}
+}
+@media screen and (min-width: 801px) and (max-width: 803px) {
+	.wrap-component.new-component-v2.carousel-container .component-contents .visual-area {margin-top: 40px;min-height:356px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title .sub {padding-top: 24px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title .sub.below {padding-top:24px;font-size:18px;letter-spacing:-.2px;line-height:23px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title .desc {padding-top: 24px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-disc .disc {font-size:11px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .bottom-disc .disc {margin-top: 40px;font-size:11px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .slider-controls {margin-top: 40px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider ~ .slider-controls .slide-btn {width:16px;height:16px;margin:0;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider.arr-circle .slick-arrow:after {background-size: cover;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider.ind-dot ~ .slider-controls .slick-dots li button {width:16px;height:16px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .slick-slider.ind-dot ~ .slider-controls .slick-dots li button:after {width:8px;height:8px;}
+}
+@media (max-width: 800px) {
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title {padding:0 5.556vw;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title .desc {padding-top: 6.667vw;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title .sub.below {padding-top:6.667vw;font-size:5vw;letter-spacing:-0.056vw;line-height:6.389vw;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-disc .disc {font-size:3.333vw;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .slider-controls {margin-top: 8.889vw;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .visual-area {margin-top:8.889vw;min-height:74.167vw;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .visual-area picture {height:auto;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .visual-area .video {min-height:auto;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .visual-area .video.youtube {position: relative;padding-bottom: 56.25%;padding-top: 30px;height: 0;overflow: hidden;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .visual-area .video video,
+	.wrap-component.new-component-v2.carousel-container .component-contents .slider-carousel-visual .visual-area.auto .video,
+	.wrap-component.new-component-v2.carousel-container .component-contents .slider-carousel-visual .visual-area.show .video,
+	.wrap-component.new-component-v2.carousel-container .component-contents.type-video .slick-slider .slick-track .video-js,
+	.wrap-component.new-component-v2.carousel-container .component-contents.type-video .slick-slider .slick-track .vjs-tech {position:relative;background:none;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .box-disc {display:unset;padding:0 5.556vw;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .bottom-disc {padding:0 5.556vw}
+	.wrap-component.new-component-v2.carousel-container .component-contents .bottom-disc .disc {font-size:3.333vw;}
+}
+@media (max-width: 360px) {
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title {padding:0 20px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title .desc {padding-top: 24px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title .sub.below {padding-top:24px;font-size:18px;letter-spacing:-.2px;line-height:23px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-disc .disc {font-size:13px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .slider-controls {margin-top: 40px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .visual-area {margin-top:40px;min-height:267px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents.type-video .component-text .box-disc {padding:0 20px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .bottom-disc {padding:0 20px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .bottom-disc .disc {font-size:13px;}
+}
+@media (max-width: 320px) {
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-title .sub.below {font-size:16px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .component-text .box-disc .disc {font-size:12px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .bottom-disc .disc {font-size:12px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .slider-controls {margin-top: 32px;}
+	.wrap-component.new-component-v2.carousel-container .component-contents .visual-area {margin-top:32px;}
+}
+	</style>
+</head>
 <body>
-    <div style="height: 20vh;background:#fff;">
-    </div>
+<div id="wrap">
 
-    <!-- 
-        - Text Position : component-contents 적용
-        top left -> txt-top-left txtm-top-left
-        top center -> txt-top-center txtm-top-center
-        top right ->txt-top-right txtm-top-right
 
-        middle left -> txt-mid-left txtm-middle-left 
-        middle center -> txt-mid-center txtm-middle-center 
-        middle right -> txt-mid-right txtm-middle-right 
+    <div id="container">
+        <!-- s : common -->
+        <!--
+            * Desktop Content Width - wrap-component에 적용
+            layout width 1920px -> w1920px
+            layout width 1680px -> w1680px
+            layout width 1440px -> w1440px (default)
+            layout width 1024px -> w1024px
 
-        bottom left -> txt-btm-left txtm-btm-
-        bottom center -> txt-btm-center txtm-btm-center
-        bottom right -> txt-btm-right txtm-btm-right
-    -->
+            * Mobile Content Width - wrap-component에 적용
+            : mobile은 기본 width 100%, 좌우여백 기준만 있음(화면설계 수정건) - wrap-component에 적용
+            mobile layout 좌우 여백 없음(360px) -> (default)
+            mobile layout 좌우 여백 있음(312px) -> m-narrow
 
-    <!-- s : Feature full-bleed -->
-    <div class="wrap-component feature-full-bleed new-component new-component-v2 AATagging07 pt-nrml pb-nrml w1920px"><!-- KDP-144981 new-component-v2 클래스 추가 -->
-        <div class="component-contents  pt-none pb-none txt-top-center txtm-top-center" style="background-color:#eee" data-cptnm="1920">
-            <div class="component-text">
-                <div class="component-text-inner">
-                    <div class="box-title">
-                        <span class="logo">
-							<svg class="lozad obj-m" version="1.1" id="Layer_2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="120" height="19" viewBox="0 0 120 19" x="0px" y="0px" xml:space="preserve" fill="currentColor" data-di-res-id="723c4dfb-a360cb97" data-di-rand="1795483113586">
-                                <path d="M0,13.835V12.482H4.609V14.2a1.558,1.558,0,0,0,1.724,1.6A1.509,1.509,0,0,0,8,14.6a2.237,2.237,0,0,0-.03-1.322C7.076,10.976.981,9.931.208,6.333a6.531,6.531,0,0,1-.029-2.4C.654,1.045,3.122,0,6.184,0c2.438,0,5.8.585,5.8,4.458V5.719H7.7V4.612a1.492,1.492,0,0,0-1.605-1.6,1.452,1.452,0,0,0-1.575,1.2,2.468,2.468,0,0,0,.03.922c.5,2.059,7.017,3.167,7.73,6.887a8.481,8.481,0,0,1,.029,2.921C11.892,17.893,9.336,19,6.244,19,3,19,0,17.8,0,13.835Zm55.837-.062V12.421h4.549v1.691a1.533,1.533,0,0,0,1.695,1.6,1.49,1.49,0,0,0,1.665-1.168,2.147,2.147,0,0,0-.029-1.292c-.863-2.274-6.9-3.319-7.671-6.917a6.37,6.37,0,0,1-.03-2.367c.476-2.859,2.944-3.9,5.946-3.9,2.409,0,5.739.615,5.739,4.427v1.23H63.449V4.643a1.485,1.485,0,0,0-1.575-1.6,1.4,1.4,0,0,0-1.546,1.168,2.463,2.463,0,0,0,.029.922C60.832,7.194,67.284,8.27,68,11.959a8.314,8.314,0,0,1,.029,2.89c-.416,2.952-2.943,4.028-6.005,4.028C58.811,18.877,55.837,17.678,55.837,13.773Zm16.293.647A7.18,7.18,0,0,1,72.1,13.25V.523h4.341V13.65a5.023,5.023,0,0,0,.029.677,1.682,1.682,0,0,0,3.271,0,4.852,4.852,0,0,0,.03-.677V.523h4.341V13.25c0,.339-.03.984-.03,1.169-.3,3.319-2.825,4.4-5.976,4.4S72.428,17.739,72.13,14.419Zm35.739-.185a9.539,9.539,0,0,1-.059-1.168V5.6c0-.308.029-.861.059-1.169.386-3.319,2.973-4.365,6.036-4.365,3.033,0,5.708,1.045,6.006,4.365A8.781,8.781,0,0,1,119.94,5.6v.584H115.6V5.2a3.791,3.791,0,0,0-.059-.677,1.777,1.777,0,0,0-3.42,0,3.772,3.772,0,0,0-.059.829v8.117a5.1,5.1,0,0,0,.03.677,1.707,1.707,0,0,0,1.813,1.291,1.633,1.633,0,0,0,1.754-1.291,2.554,2.554,0,0,0,.03-.677V10.883h-1.754V8.3H120v4.765a9.377,9.377,0,0,1-.06,1.168c-.3,3.228-3,4.366-6.036,4.366S108.166,17.462,107.869,14.235Zm-60.5,4.027L47.245,1.845,44.272,18.262H39.931L36.987,1.845l-.118,16.417H32.587L32.943.554h6.988L42.1,14.388,44.272.554h6.987l.386,17.708Zm-22.835,0L22.211,1.845,19.831,18.262H15.194L18.344.554h7.642l3.152,17.708Zm72.665-.184L92.884,3.352l.238,14.726H88.9V.554h6.363l4.044,14.265L99.068.554h4.251V18.078Z"></path>
-                            </svg>
-                            <svg class="lozad" version="1.1" id="Layer_2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="120" height="19" viewBox="0 0 120 19" x="0px" y="0px" xml:space="preserve" fill="currentColor" data-di-res-id="723c4dfb-a360cb97" data-di-rand="1795483113586">
-                                <path d="M0,13.835V12.482H4.609V14.2a1.558,1.558,0,0,0,1.724,1.6A1.509,1.509,0,0,0,8,14.6a2.237,2.237,0,0,0-.03-1.322C7.076,10.976.981,9.931.208,6.333a6.531,6.531,0,0,1-.029-2.4C.654,1.045,3.122,0,6.184,0c2.438,0,5.8.585,5.8,4.458V5.719H7.7V4.612a1.492,1.492,0,0,0-1.605-1.6,1.452,1.452,0,0,0-1.575,1.2,2.468,2.468,0,0,0,.03.922c.5,2.059,7.017,3.167,7.73,6.887a8.481,8.481,0,0,1,.029,2.921C11.892,17.893,9.336,19,6.244,19,3,19,0,17.8,0,13.835Zm55.837-.062V12.421h4.549v1.691a1.533,1.533,0,0,0,1.695,1.6,1.49,1.49,0,0,0,1.665-1.168,2.147,2.147,0,0,0-.029-1.292c-.863-2.274-6.9-3.319-7.671-6.917a6.37,6.37,0,0,1-.03-2.367c.476-2.859,2.944-3.9,5.946-3.9,2.409,0,5.739.615,5.739,4.427v1.23H63.449V4.643a1.485,1.485,0,0,0-1.575-1.6,1.4,1.4,0,0,0-1.546,1.168,2.463,2.463,0,0,0,.029.922C60.832,7.194,67.284,8.27,68,11.959a8.314,8.314,0,0,1,.029,2.89c-.416,2.952-2.943,4.028-6.005,4.028C58.811,18.877,55.837,17.678,55.837,13.773Zm16.293.647A7.18,7.18,0,0,1,72.1,13.25V.523h4.341V13.65a5.023,5.023,0,0,0,.029.677,1.682,1.682,0,0,0,3.271,0,4.852,4.852,0,0,0,.03-.677V.523h4.341V13.25c0,.339-.03.984-.03,1.169-.3,3.319-2.825,4.4-5.976,4.4S72.428,17.739,72.13,14.419Zm35.739-.185a9.539,9.539,0,0,1-.059-1.168V5.6c0-.308.029-.861.059-1.169.386-3.319,2.973-4.365,6.036-4.365,3.033,0,5.708,1.045,6.006,4.365A8.781,8.781,0,0,1,119.94,5.6v.584H115.6V5.2a3.791,3.791,0,0,0-.059-.677,1.777,1.777,0,0,0-3.42,0,3.772,3.772,0,0,0-.059.829v8.117a5.1,5.1,0,0,0,.03.677,1.707,1.707,0,0,0,1.813,1.291,1.633,1.633,0,0,0,1.754-1.291,2.554,2.554,0,0,0,.03-.677V10.883h-1.754V8.3H120v4.765a9.377,9.377,0,0,1-.06,1.168c-.3,3.228-3,4.366-6.036,4.366S108.166,17.462,107.869,14.235Zm-60.5,4.027L47.245,1.845,44.272,18.262H39.931L36.987,1.845l-.118,16.417H32.587L32.943.554h6.988L42.1,14.388,44.272.554h6.987l.386,17.708Zm-22.835,0L22.211,1.845,19.831,18.262H15.194L18.344.554h7.642l3.152,17.708Zm72.665-.184L92.884,3.352l.238,14.726H88.9V.554h6.363l4.044,14.265L99.068.554h4.251V18.078Z"></path>
-                            </svg>
-						</span>
-                        <h3 class="sub above mo-ver " style="color:#000">sub headline (Above)<br>sub headline (Above)</h3>
-                        <h3 class="sub above pc-ver " style="color:#000">sub headline (Above)<br>sub headline (Above)</h3>
-                        <h2 class="title mo-ver " style="color:#000">Headline 헤드라인<br>Headline 헤드라인</h2>
-                        <h2 class="title pc-ver " style="color:#000">Headline 헤드라인<br>Headline 헤드라인</h2>
-                        <h3 class="sub below mo-ver " style="color:#000">* 글로벌 No.1 TV : 출처 - Omdia (2006년~) 본 정보는 단순 참고용이며 특정 제품에 대한 보증이나 추천을 의미하지 않습니다. <br>해당 정보를 신뢰하여 발생한 결과에 대해 당사는 책임지지 않습니다.<br>* 글로벌 No.1 TV : 출처 - Omdia (2006년~) 본 정보는 단순 참고용이며 특정 제품에 대한 보증이나 추천을 의미하지 않습니다. <br>해당 정보를 신뢰하여 발생한 결과에 대해 당사는 책임지지 않습니다.</h3>
-                        <h3 class="sub below pc-ver " style="color:#000">* 글로벌 No.1 TV : 출처 - Omdia (2006년~) 본 정보는 단순 참고용이며 특정 제품에 대한 보증이나 추천을 의미하지 않습니다. <br>해당 정보를 신뢰하여 발생한 결과에 대해 당사는 책임지지 않습니다.</h3>
-                        <p class="desc mo-ver " style="color:#000">Description Description Description Description Description Description Description Description Description Description Description Description<br>Description Description Description Description Description Description Description Description Description Description Description Description</p>
-                        <p class="desc pc-ver " style="color:#000">Description Description Description Description Description Description Description Description Description Description Description Description<br>Description Description Description Description Description Description Description Description Description Description Description Description</p>
-                    </div>
+            * Background Color : 컨테이너 컨텐츠 영역 component-contents에 색상코드 inline style로 삽입
+            
+            * border - wrap-component에 적용
+            Border Top  ->  linet
+            Border Bottom -> lineb
 
-                    <div class="box-btns">
-                        <ul>
-                            <!-- s : 나열형  CTA -->
-                            <!-- <li>
-                                <button type="button" class="AATagging07ElementCta btn-round btn-wht" title="CTA Title"
-                                    data-omni="모바일 텍스트 노출여부 - 상단:1:CTA Text" onclick="window.open('#','_self')">CTA Text</button>
-                                <button type="button" class="AATagging07ElementCta btn-underline btn-wht" title="CTA Title"
-                                    data-omni="모바일 텍스트 노출여부 - 상단:1:CTA Text" onclick="window.open('#','_self')">CTA Text</button>
-                            </li> -->
-                            <li>
-                                <button type="button" class="AATagging07ElementCta btn-underline btn-blk" title="CTA Title"
-                                    data-omni="모바일 텍스트 노출여부 - 상단:1:CTA Text" onclick="window.open('#','_self')">Learn more</button>
-                                <button type="button" class="AATagging07ElementCta btn-round btn-blk" title="CTA Title"
-                                    data-omni="모바일 텍스트 노출여부 - 상단:1:CTA Text" onclick="window.open('#','_self')">CTA 버튼명</button>
-                            </li>
-                        </ul>
-                    </div>
+            * Buffer는 wrap-component에, Padding은 component-contents에 적용  ///////// 200522 Normal 값을 Default로 설정(옵션 삭제), None 옵션 추가 /////////
+            padding top None -> pt-none
+            padding top Narrow -> pt-nrw
+            padding top Normal -> (default)
+            padding top Wide -> pt-wide
+            padding top Very Wide -> pt-vwide
+            padding bottom None -> pb-none
+            padding bottom Narrow -> pb-nrw
+            padding bottom Normal -> (default)
+            padding bottom Wide -> pb-wide
+            padding bottom Very Wide -> pb-vwide
 
-                    <div class="box-disc">
-                        <p class="disc mo-ver left" style="color:#000">* 글로벌 No.1 TV : 출처 - Omdia (2006년~) 본 정보는 단순 참고용이며 특정 제품에 대한 보증이나 추천을 의미하지 않습니다. 해당 정보를 신뢰하여 발생한 결과에 대해 당사는 책임지지 않습니다.<br>* 글로벌 No.1 TV : 출처 - Omdia (2006년~) 본 정보는 단순 참고용이며 특정 제품에 대한 보증이나 추천을 의미하지 않습니다. 해당 정보를 신뢰하여 발생한 결과에 대해 당사는 책임지지 않습니다.</p>
-                        <p class="disc pc-ver left" style="color:#000">* 글로벌 No.1 TV : 출처 - Omdia (2006년~) 본 정보는 단순 참고용이며 특정 제품에 대한 보증이나 추천을 의미하지 않습니다. 해당 정보를 신뢰하여 발생한 결과에 대해 당사는 책임지지 않습니다.<br>* 글로벌 No.1 TV : 출처 - Omdia (2006년~) 본 정보는 단순 참고용이며 특정 제품에 대한 보증이나 추천을 의미하지 않습니다. 해당 정보를 신뢰하여 발생한 결과에 대해 당사는 책임지지 않습니다.</p>
-                    </div>
+            * Font Type : 클래스 삽입
+
+            * H Level은 CSS설정 없음(역할에 맞는 클래스를 넣어주세요. e.g. Headline->클래스 title
+
+            * Font Size : 세가지 크기 클래스 삽입
+            sub headline(above, below 동일) -> box-title>sub에 클래스 삽입 : normal(default) / small -> sml
+            Headline -> box-title>title에 클래스 삽입 : normal(default) / large -> lrg / small -> sml
+            Description -> box-title>desc에 클래스 삽입 : normal(default) / small -> sml
+
+            * Font Color : inline style을 해당 텍스트 태그에 삽입
+
+            * CTA : box-btns의 리스트에 태그 삽입 -> target="_blank"일시 title="새 창으로 열기" 필수(접근성)
+            -----------------------------------------------------------------
+            e.g.
+            <div class="box-btns">
+                <ul>
+                    <li><button type="button" class="btn-round btn-blk">CTA</button></li>
+                </ul>
+            </div>
+            -----------------------------------------------------------------
+            - Round Encased(색상별)
+            Transparent (default) -> btn-round
+            White -> btn-round btn-wht
+            Black -> btn-round btn-blk
+            Blue -> btn-round btn-blu
+
+            - Text Underline -> 클래스 btn-underline
+
+            -  Dropdown
+            <div id="dropList01" class="wrap-droplist compo">
+                <button class="droplist-button" aria-haspopup="listbox" id="droplistBtn">색상별 더보기</button>
+                <ul class="droplist" tabindex="-1" role="listbox" aria-labelledby="droplistBtn" aria-activedescendant="exp_elem_Rg"> -> aria-activedescendant에 선택된 li의 id 삽입
+                    <li id="exp_elem_Md" role="option" class="droplist-item">클린 핑크</li>
+                    <li id="exp_elem_Rg" role="option" class="droplist-item focused" aria-selected="true">클린 화이트</li>
+                    <li id="exp_elem_Cn" role="option" class="droplist-item">클린 차콜</li>
+                </ul>
+            </div>
+        -->
+        <!-- e : common -->
+
+		<!-- 
+            - component-contents에 padding 옵션 없음
+
+            - Text Position : component-text 적용**** -> Component 03에서는 개별 슬라이드에 적용해야 하므로 component-text에 적용
+            - Desktop Text Position : component-contents 적용
+            Text position top left -> (default)
+            Text position top center -> txt-top-center
+            Text position top right ->txt-top-right
+            Text position middle left -> txt-mid-left
+            Text position middle center -> txt-mid-center
+            Text position middle right -> txt-mid-right
+            Text position bottom left -> txt-btm-left
+            Text position bottom center -> txt-btm-center
+            Text position bottom right -> txt-btm-right
+
+            - Over type이 Default. Top type일 경우 component-contents에 layout-top 클래스 삽입.
+            -------------------------------------------------------------------------------------
+            e.g.
+            Mobile Text position Top Right <div class="component-contents txtm-top-right layout-top">
+            Mobile Text position Over Right <div class="component-contents txtm-top-right">
+            -------------------------------------------------------------------------------------
+            Mobile Text position top left -> txtm-top-left
+            Mobile Text position top center -> txtm-top-center
+            Mobile Text position top right -> txtm-top-right
+
+            - Slider Autoplay : auto가 기본, 해제시 스크립트 적용(하단에 스크립트 참고)
+            - Slider Indicator : true가 기본, 해제시 스크립트 적용(하단에 스크립트 참고)
+            - Slider Arrows : true가 기본, 해제시 스크립트 적용(하단에 스크립트 참고)
+
+            - Slider Option : slider-carousel-visual에 클래스 적용
+
+            * 스크립트와 클래스 동시에 적용
+            Slide Interval 3000 -> s3000
+            Slide Interval 4000 -> s4000
+            Slide Interval 5000 -> s5000
+
+            * Indicator
+            : Autoplay가 true이면 Indicator와 재생/정지 버튼은 필수노출(접근성 이슈)
+            : Autoplay가 false이면 재생/정지 버튼은 비노출 (Indicator는 선택 가능)
+            : Autoplay가 false일 때 Indicator나 Arrows 둘 중 하나는 필수노출(둘다 비노출이면 안됨->접근성 이슈)
+            : Text Indicator의 경우 스크립트 추가(하단에 스크립트 참고)
+            
+            Indicator Type Inside -> ind-in
+            Indicator Type Outside -> ind-out
+            Indicator Theme Dot -> ind-dot
+            Indicator Theme Line -> ind-line
+
+            Arrows Button Theme Circle -> arr-circle
+            Arrows Button Theme line -> arr-line
+
+            - Image Outline : slider-carousel-visual에 rounded 적용 // 200707
+
+            - Center Mode : wrap-component에 mode-center 적용, 하단 스크립트 centerMode, centerPadding 추가 // 200724 new type 클래스 적용 위치 변경
+
+            - non-autoplay 영상 타입(슬라이드에 썸네일+영상컨트롤 버튼 삽입) (웹접근성 오류)
+			component-contents에 클래스 type-video 삽입
+			
+			- 각 슬라이드별 indicator & arrow 색상 지정 : data-control="wht" data-arrow="wht"
+
+
+
+			** 210730 : countdown / date 기능추가
+			- 현재 Text position middle center -> txt-mid-center(pc) txtm-mid-center(mob) 에서만 동작 >>> 나머지는 추가 디자인이 필요함.
+			- box-title 형제 요소로 바로 아래 생성
+
+        -->
+
+		<!-- s : 컴포넌트4 (브라이트코브 형태) -->
+		<div class="wrap-component carousel-container new-component new-component-v2 pt-nrml pb-nrml w1440px">
+			<div class="component-contents pt-nrml pb-none gt-wrap type-video"
+				style="background-color: #fff"
+				data-cptnm="컴포넌트4 - 브라이트코브">
+				<!-- s: slider-carousel-visual -->
+				<div class="slider-carousel-visual gt-slide ind-in ind-dot arr-circle s3000"
+					id="slideCarousel5"
+					data-indcthemeclassnm="ind-dot"
+					data-indcthememclassnm="ind-dot">
+
+			<!-- loop -->
+				<div class="visual"
+					data-control="blk"
+					data-arrow="blk"
+					data-ind-title=""
+				>
+				
+			
+			<!-- s:visual-area -->
+			<div class="visual-area ">
+				
+					<picture data-alt="IMAGE ALT TEXT">
+						<source media="(max-width: 799px)" srcset="//images.samsung.com/kdp_dev/cms_contents/624303/ace5c4c7-3554-4be6-bde4-8d97b50bb2c9.png">
+						<source media="(min-width: 800px)" srcset="//images.samsung.com/kdp_dev/cms_contents/624303/d2da4df4-9aa7-4ae2-8b66-63a45f44f38f.png">
+						<img class="lozad " src="/sec/static/_images/common/img_baseimg_null.png"
+							data-src="//images.samsung.com/kdp_dev/cms_contents/624303/d2da4df4-9aa7-4ae2-8b66-63a45f44f38f.png" alt="IMAGE ALT TEXT">
+					</picture>
+				
+				</div>
+				<!-- e: visual-area -->
+
+				<!-- s : component-text -->
+				<div class="component-text txt-mid-center txtm-bottom-center" >
+					<div class="component-text-inner" >
+						<div class="box-title offerVer">
+						<h2 class="title mo-ver nh_normal" style="color:#000000">디스크립션 줄수 4줄! MO</h2>
+						<h2 class="title pc-ver nh_normal" style="color:#000000">디스크립션 줄수 4줄! MO</h2>
+						<h2 class="sub below mo-ver " style="color:#000000">옵티 멀티 드라이</h2>
+						<h2 class="sub below pc-ver " style="color:#000000">옵티 멀티 드라이</h2>
+						<p class="desc mo-ver nde_normal" style="color:#000000">회전식 건조기를 사용해야 하지만 너무 많은 에너지를 사용하고 싶지 않은가요?<br>Optimal Dry 스마트 기술은 습도 및 온도 센서를 사용하여 건조 시간을 조정합니다. 옷이 손상되지 않도록 보호하는 것 외에도,</p>
+						<p class="desc pc-ver nde_normal" style="color:#000000">디스크립션 줄수 4줄!<br>회전식 건조기를 사용해야 하지만 너무 많은 에너지를 사용하고 싶지 않은가요?<br>Optimal Dry 스마트 기술은 습도 및 온도 센서를 사용하여 건조 시간을 조정합니다. 옷이 손상되지 않도록 보호하는 것 외에도,</p>
+						</div>
+						<div class="box-disc">
+							<p class="disc mo-ver hidden" style="color:#000000">번들 디스클레이머 *Android 및 iOS에서 사용 가능합니다. <br>인터넷 연결이 필요합니다. <br>Auto Cycle Link는 세탁기와 건조기 모두에 AI Control이 <br>있고 Wi-FI에 연결된 경우에만 사용할 수 있습니다.</p>
+							<p class="disc pc-ver hidden" style="color:#000000">번들 디스클레이머 *Android 및 iOS에서 사용 가능합니다. 인터넷 연결이 필요합니다. Auto Cycle Link는 세탁기와 건조기 모두에 AI Control이 있고 Wi-FI에 연결된 경우에만 사용할 수 있습니다.</p>
+						</div>
+					</div>
+				</div>
+				<!-- e : component-text -->
+				
+			</div>
+				<div class="visual"
+					data-control="blk"
+					data-arrow="blk"
+					data-ind-title=""
+				>
+				
+			
+			<!-- s:visual-area -->
+			<div class="visual-area ">
+				
+					<picture data-alt="IMAGE ALT TEXT">
+						<source media="(max-width: 799px)" srcset="//images.samsung.com/kdp_dev/cms_contents/624303/857e7d53-f233-47c1-a789-e40b67a00482.png">
+						<source media="(min-width: 800px)" srcset="//images.samsung.com/kdp_dev/cms_contents/624303/cbb3b626-180f-4fb6-9a68-be6f8433f1ed.png">
+						<img class="lozad " src="/sec/static/_images/common/img_baseimg_null.png"
+							data-src="//images.samsung.com/kdp_dev/cms_contents/624303/cbb3b626-180f-4fb6-9a68-be6f8433f1ed.png" alt="IMAGE ALT TEXT">
+					</picture>
+				
+				</div>
+				<!-- e: visual-area -->
+
+				<!-- s : component-text -->
+				<div class="component-text txt-mid-center txtm-bottom-center" >
+					<div class="component-text-inner" >
+						<div class="box-title offerVer">
+						<h2 class="title mo-ver nh_normal" style="color:#000000">디스크립션 줄수 4줄! MO</h2>
+						<h2 class="title pc-ver nh_normal" style="color:#000000">디스크립션 줄수 4줄! MO</h2>
+						<h2 class="sub below mo-ver " style="color:#000000">옵티 멀티 드라이</h2>
+						<h2 class="sub below pc-ver " style="color:#000000">옵티 멀티 드라이</h2>
+						<p class="desc mo-ver nde_normal" style="color:#000000">회전식 건조기를 사용해야 하지만 너무 많은 에너지를 사용하고 싶지 않은가요?<br>Optimal Dry 스마트 기술은 습도 및 온도 센서를 사용하여 건조 시간을 조정합니다. 옷이 손상되지 않도록 보호하는 것 외에도,</p>
+						<p class="desc pc-ver nde_normal" style="color:#000000">회전식 건조기를 사용해야 하지만 너무 많은 에너지를 사용하고 싶지 않은가요?<br>Optimal Dry 스마트 기술은 습도 및 온도 센서를 사용하여 건조 시간을 조정합니다. 옷이 손상되지 않도록 보호하는 것 외에도,</p>
+						</div>
+						<div class="box-disc">
+							<p class="disc mo-ver " style="color:#000000">번들 디스클레이머 *Android 및 iOS에서 사용 가능합니다. 인터넷 연결이 필요합니다. Auto Cycle Link는 세탁기와 건조기 모두에 AI Control이 있고 Wi-FI에 연결된 경우에만 사용할 수 있습니다.</p>
+							<p class="disc pc-ver " style="color:#000000">번들 디스클레이머 *Android 및 iOS에서 사용 가능합니다. 인터넷 연결이 필요합니다. Auto Cycle Link는 세탁기와 건조기 모두에 AI Control이 있고 Wi-FI에 연결된 경우에만 사용할 수 있습니다.</p>
+						</div>
+					</div>
+				</div>
+				<!-- e : component-text -->
+				
+			</div>
+				<div class="visual"
+					data-control="blk"
+					data-arrow="blk"
+					data-ind-title=""
+				>
+				
+			
+			<!-- s:visual-area -->
+			<div class="visual-area ">
+				
+					<picture data-alt="IMAGE ALT TEXT">
+						<source media="(max-width: 799px)" srcset="//images.samsung.com/kdp_dev/cms_contents/624303/ab623410-9351-4e1f-9eeb-bb734aba1317.png">
+						<source media="(min-width: 800px)" srcset="//images.samsung.com/kdp_dev/cms_contents/624303/283532f3-05d4-4d8f-b50b-99f5dab1d19e.png">
+						<img class="lozad " src="/sec/static/_images/common/img_baseimg_null.png"
+							data-src="//images.samsung.com/kdp_dev/cms_contents/624303/283532f3-05d4-4d8f-b50b-99f5dab1d19e.png" alt="IMAGE ALT TEXT">
+					</picture>
+				
+				</div>
+				<!-- e: visual-area -->
+
+				<!-- s : component-text -->
+				<div class="component-text txt-mid-center txtm-bottom-center" >
+					<div class="component-text-inner" >
+						<div class="box-title offerVer">
+						<h2 class="title mo-ver nh_normal" style="color:#000000">번들 디스클레이머</h2>
+						<h2 class="title pc-ver nh_normal" style="color:#000000">번들 디스클레이머</h2>
+						<h2 class="sub below mo-ver " style="color:#000000">옵티 멀티 드라이</h2>
+						<h2 class="sub below pc-ver " style="color:#000000">옵티 멀티 드라이</h2>
+						<p class="desc mo-ver nde_normal" style="color:#000000">회전식 건조기를 사용해야 하지만 너무 많은 에너지를 사용하고 싶지 않은가요?<br>Optimal Dry 스마트 기술은 습도 및 온도 센서를 사용하여 건조 시간을 조정합니다. 옷이 손상되지 않도록 보호하는 것 외에도,</p>
+						<p class="desc pc-ver nde_normal" style="color:#000000">회전식 건조기를 사용해야 하지만 너무 많은 에너지를 사용하고 싶지 않은가요?<br>Optimal Dry 스마트 기술은 습도 및 온도 센서를 사용하여 건조 시간을 조정합니다. 옷이 손상되지 않도록 보호하는 것 외에도,</p>
+						</div>
+						<div class="box-disc">
+							<p class="disc mo-ver " style="color:#000000">번들 디스클레이머 *Android 및 iOS에서 사용 가능합니다. 인터넷 연결이 필요합니다. Auto Cycle Link는 세탁기와 건조기 모두에 AI Control이 있고 Wi-FI에 연결된 경우에만 사용할 수 있습니다.</p>
+							<p class="disc pc-ver " style="color:#000000">번들 디스클레이머 *Android 및 iOS에서 사용 가능합니다. 인터넷 연결이 필요합니다. Auto Cycle Link는 세탁기와 건조기 모두에 AI Control이 있고 Wi-FI에 연결된 경우에만 사용할 수 있습니다.</p>
+						</div>
+					</div>
+				</div>
+				<!-- e : component-text -->
+				
+			</div>
+				<div class="visual"
+					data-control="blk"
+					data-arrow="blk"
+					data-ind-title=""
+				>
+				
+			
+			<!-- s:visual-area -->
+			<div class="visual-area ">
+				
+					<picture data-alt="IMAGE ALT TEXT">
+						<source media="(max-width: 799px)" srcset="//images.samsung.com/kdp_dev/cms_contents/624303/8d630817-003d-4853-8bc1-8e2650a41ac6.png">
+						<source media="(min-width: 800px)" srcset="//images.samsung.com/kdp_dev/cms_contents/624303/e460ac40-264c-4503-b789-e60605e71f13.png">
+						<img class="lozad " src="/sec/static/_images/common/img_baseimg_null.png"
+							data-src="//images.samsung.com/kdp_dev/cms_contents/624303/e460ac40-264c-4503-b789-e60605e71f13.png" alt="IMAGE ALT TEXT">
+					</picture>
+				
+				</div>
+				<!-- e: visual-area -->
+
+				<!-- s : component-text -->
+				<div class="component-text txt-mid-center txtm-bottom-center" >
+					<div class="component-text-inner" >
+						<div class="box-title offerVer">
+						<h2 class="title mo-ver nh_normal" style="color:#000000">번들 디스클레이머</h2>
+						<h2 class="title pc-ver nh_normal" style="color:#000000">번들 디스클레이머</h2>
+						<h2 class="sub below mo-ver " style="color:#000000">옵티 멀티 드라이</h2>
+						<h2 class="sub below pc-ver " style="color:#000000">옵티 멀티 드라이</h2>
+						<p class="desc mo-ver nde_normal" style="color:#000000">회전식 건조기를 사용해야 하지만 너무 많은 에너지를 사용하고 싶지 않은가요?<br>Optimal Dry 스마트 기술은 습도 및 온도 센서를 사용하여 건조 시간을 조정합니다. 옷이 손상되지 않도록 보호하는 것 외에도,</p>
+						<p class="desc pc-ver nde_normal" style="color:#000000">회전식 건조기를 사용해야 하지만 너무 많은 에너지를 사용하고 싶지 않은가요?<br>Optimal Dry 스마트 기술은 습도 및 온도 센서를 사용하여 건조 시간을 조정합니다. 옷이 손상되지 않도록 보호하는 것 외에도,</p>
+						</div>
+						<div class="box-disc">
+							<p class="disc mo-ver " style="color:#000000">번들 디스클레이머 *Android 및 iOS에서 사용 가능합니다. 인터넷 연결이 필요합니다. Auto Cycle Link는 세탁기와 건조기 모두에 AI Control이 있고 Wi-FI에 연결된 경우에만 사용할 수 있습니다.</p>
+							<p class="disc pc-ver " style="color:#000000">번들 디스클레이머 *Android 및 iOS에서 사용 가능합니다. 인터넷 연결이 필요합니다. Auto Cycle Link는 세탁기와 건조기 모두에 AI Control이 있고 Wi-FI에 연결된 경우에만 사용할 수 있습니다.</p>
+						</div>
+					</div>
+				</div>
+				<!-- e : component-text -->
+				
+			</div>
+			<!-- loop -->
+				</div>
+				<!-- e: slider-carousel-visual -->
+
+                <div class="slider-controls">
+					<div class="wrap-controls">
+						<button type="button" class="slide-btn slide-play"><span class="blind">재생</span></button>
+						<button type="button" class="slide-btn slide-pause"><span class="blind">정지</span></button>
+					</div>
+				</div>
+
+                <!-- 2026-11-26 공통디스클레이머 추가 -->
+                <!-- box-disc 처럼 disc에 left/center/right로 텍스트 정렬 가능 -->
+                <!-- box-disc 를 숨기려면 hidden 클래스를 추가해주세요 -->
+                <div class="bottom-disc">
+                    <p class="disc mo-ver" style="color:#000000;">* 안드로이드와 iOS에서 이용 가능합니다. 인터넷 연결이 필요합니다. 자동 사이클 링크는 세탁기와 건조기 모두 AI 제어 기능이 있고 Wi-Fi에 연결되어 있을 때만 사용할 수 있습니다.</p>
+                    <p class="disc pc-ver" style="color:#000000;">* 안드로이드와 iOS에서 이용 가능합니다. 인터넷 연결이 필요합니다. 자동 사이클 링크는 세탁기와 건조기 모두 AI 제어 기능이 있고 Wi-Fi에 연결되어 있을 때만 사용할 수 있습니다.</p>
                 </div>
-            </div>
+			</div>
 
-            <div class="visual-area ">
-                <!-- s : visual type : image -->
-                <img class="lozad obj-m " src="https://images.samsung.com/kdp/cms_contents/575197/3e391f48-e798-48ec-9284-04f9d3bbe6c5.jpg" data-src="https://images.samsung.com/kdp/cms_contents/575197/3e391f48-e798-48ec-9284-04f9d3bbe6c5.jpg" alt="1">
-                <img class="lozad " src="https://images.samsung.com/kdp/cms_contents/575197/9bb3738e-5807-4998-a6da-e035595c0b71.jpg" data-src="https://images.samsung.com/kdp/cms_contents/575197/9bb3738e-5807-4998-a6da-e035595c0b71.jpg" alt="1" data-loaded="true">
+			<script>
+                // KDP-123706 | 스크립트 추가 시작: 컴포넌트별 실행 범위 (상태와 함수명 충돌 방지).
+                (function ($carousel) {
+                    // KDP-123706 | 스크립트 추가 끝: 컴포넌트별 실행 범위 열기.
 
-                <!-- 이건 왜 있는지 모르겠지만 필요없어보여서 주석처리함.-dongsik0.id
-                    <div class="box-disc">
-                        <p class="disc mo-ver right" style="color:#000000">* 글로벌 No.1 TV : 출처 - Omdia (2006년~) 본 정보는 단순 참고용이며 특정 제품에 대한 보증이나 추천을 의미하지 않습니다. 해당 정보를 신뢰하여 발생한 결과에 대해 당사는 책임지지 않습니다.<br>* 글로벌 No.1 TV : 출처 - Omdia (2006년~) 본 정보는 단순 참고용이며 특정 제품에 대한 보증이나 추천을 의미하지 않습니다. 해당 정보를 신뢰하여 발생한 결과에 대해 당사는 책임지지 않습니다.</p>
-                        <p class="disc pc-ver right" style="color:#000000">* 글로벌 No.1 TV : 출처 - Omdia (2006년~) 본 정보는 단순 참고용이며 특정 제품에 대한 보증이나 추천을 의미하지 않습니다. <br>해당 정보를 신뢰하여 발생한 결과에 대해 당사는 책임지지 않습니다.</p>
-                    </div>
-                -->
-            </div>
-        </div>
+                    // KDP-123706 | 스크립트 추가 시작: ind-in 컨트롤 위치 보정 (다섯 컴포넌트에 동일 적용, ind-out은 건너뜀).
+                    var controlsFrame = null;
+                    var controlsNextSlide = null;
+
+                    function updateSliderControlsBottom(nextSlide) {
+                        if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                        if (typeof nextSlide === 'number') controlsNextSlide = nextSlide;
+                        if (controlsFrame !== null) return;
+                        controlsFrame = requestAnimationFrame(function () {
+                            controlsFrame = null;
+                            var targetIndex = controlsNextSlide;
+                            controlsNextSlide = null;
+                            if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                            var slick = $carousel.slick('getSlick');
+                            if (!slick || slick.unslicked || !slick.$slides) return;
+                            var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                            var controls = $carousel.siblings('.slider-controls')[0];
+                            var parent = controls && controls.offsetParent;
+                            var visualArea = visual && visual.querySelector('.visual-area');
+                            if (!visualArea || !controls || !parent || !controls.getClientRects().length) return;
+
+                            var picture = visualArea.querySelector('picture');
+                            var imageRect = picture && picture.getBoundingClientRect();
+                            if (!imageRect || !imageRect.height) imageRect = visualArea.getBoundingClientRect();
+                            if (!imageRect.height) return;
+
+                            // Measure from the positioned parent's bottom to the actual image edge.
+                            var parentBottom = parent.getBoundingClientRect().top + parent.clientTop + parent.clientHeight - parent.scrollTop;
+                            var marginBottom = parseFloat(getComputedStyle(controls).marginBottom) || 0;
+                            var bottom = (parentBottom - imageRect.bottom + 14 - marginBottom) + 'px';
+                            if (controls.style.bottom !== bottom) controls.style.bottom = bottom;
+                            if (slick.animating) updateSliderControlsBottom();
+                        });
+                    }
+                    // KDP-123706 | 스크립트 추가 끝: ind-in 컨트롤 위치 보정.
+
+                    // 2026-11-30 | 퍼블 추가 시작: 슬라이더 화살표(.slick-arrow) 위치 보정 로직 (Untitled-1.js 대비 추가됨)
+                    var arrowFrame = null;
+                    var arrowNextSlide = null;
+
+                    function updateSliderArrowPosition(nextSlide) {
+                        if (typeof nextSlide === 'number') arrowNextSlide = nextSlide;
+                        if (arrowFrame !== null) return;
+                        arrowFrame = requestAnimationFrame(function () {
+                            arrowFrame = null;
+                            var targetIndex = arrowNextSlide;
+                            arrowNextSlide = null;
+                            if (!$carousel.is('.slick-initialized')) return;
+                            var slick = $carousel.slick('getSlick');
+                            if (!slick || slick.unslicked || !slick.$slides) return;
+                            var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                            if (!visual) return;
+                            var visualArea = visual.querySelector('.visual-area');
+                            if (!visualArea || !visualArea.getClientRects().length) return;
+                            var visualAreaRect = visualArea.getBoundingClientRect();
+                            if (!visualAreaRect.height) return;
+                            var sliderEl = $carousel[0];
+                            var sliderRect = sliderEl.getBoundingClientRect();
+                            var arrowTop = (visualAreaRect.top - sliderRect.top) + (visualAreaRect.height / 2);
+                            arrowTop = Math.max(0, arrowTop);
+                            $carousel.find('.slick-arrow').each(function () {
+                                this.style.top = arrowTop + 'px';
+                                this.style.transform = 'translateY(-50%)';
+                            });
+                        });
+                    }
+                    // 2026-11-30 | 퍼블 추가 끝: 슬라이더 화살표 위치 보정 로직
+
+                    if (device.isApp == true) {
+                        $('#slideCarousel5').on('init', function (event, slick) {
+                            try {
+                                if (stGbCd == 20 || stGbCd == 30) {
+                                    window.secapp.setSecAppGnbTheme('BW');
+                                } else {
+                                    window.secapp.setSecAppGnbTheme(slick.$slides[0].dataset.control);
+                                }
+                            } catch (err) {
+                            }
+                        });
+                    }
+
+                    var ctarrow_5250996 = true;
+                    var ctindi_5250996 = true;
+                    if (device.val == 't' || device.val == 'p') {
+                        if ("001" != "001") {
+                            ctindi_5250996 = false;
+                        }
+                        if ("001" != "001") {
+                            ctarrow_5250996 = false;
+                        }
+                    } else {
+                        if ("001" != "001") {
+                            ctindi_5250996 = false;
+                        }
+                        if ("002" != "001") {
+                            ctarrow_5250996 = false;
+                        }
+                    }
+
+                    function updateTabindex() {
+                        $("#slideCarousel5 .slick-slide").each(function (index, item) {
+                            var $item = $(item);
+                            var $anchor = $item.find("a, button");
+
+                            if ($item.hasClass("slick-active")) {
+                                $anchor.attr("tabindex", "0").attr("aria-hidden", "false");
+                            } else {
+                                $anchor.attr("tabindex", "-1").attr("aria-hidden", "true");
+                            }
+                        });
+                    }
+
+                    // KDP-123706 | 스크립트 수정 시작: Slick 이벤트 연결 (원본 init/afterChange 유지).
+                    $("#slideCarousel5").on({
+                        init: function (event, slick) {
+                            updateTabindex();
+                            // KDP-123706 | 스크립트 추가 시작: init 위치 갱신.
+                            updateSliderControlsBottom();
+                            updateSliderArrowPosition();
+                            // KDP-123706 | 스크립트 추가 끝: init 위치 갱신.
+                        },
+                        afterChange: function (event, slick, currentSlide) {
+                            updateTabindex();
+                            // KDP-123706 | 스크립트 추가 시작: afterChange 위치 갱신.
+                            updateSliderControlsBottom();
+                            updateSliderArrowPosition();
+                            // KDP-123706 | 스크립트 추가 끝: afterChange 위치 갱신.
+                        },
+                        // KDP-123706 | 스크립트 추가 시작: 전환 대상 선반영과 레이아웃/재초기화 갱신.
+                        beforeChange: function (event, slick, currentSlide, nextSlide) {
+                            updateSliderControlsBottom(nextSlide);
+                            // 2026-11-30 | 퍼블 추가: 전환 대상 화살표 위치 갱신 호출 추가
+                            updateSliderArrowPosition(nextSlide);
+                        },
+                        setPosition: function () {
+                            updateSliderControlsBottom();
+                            // 2026-11-30 | 퍼블 추가: setPosition 시 화살표 위치 갱신 호출 추가
+                            updateSliderArrowPosition();
+                        },
+                        reInit: function () {
+                            updateSliderControlsBottom();
+                            // 2026-11-30 | 퍼블 추가: reInit 시 화살표 위치 갱신 호출 추가
+                            updateSliderArrowPosition();
+                        }
+                        // KDP-123706 | 스크립트 추가 끝: Slick 보정 이벤트.
+                    });
+                    // KDP-123706 | 스크립트 수정 끝: Slick 이벤트 연결.
+
+                    // KDP-123706 | 스크립트 추가 시작: 이 컴포넌트의 미디어 로드 캡처.
+                    // 2026-11-30 | 퍼블 수정: 익명 함수로 래핑하여 화살표 위치 갱신 함수(updateSliderArrowPosition) 함께 호출하도록 변경 (Untitled-1.js 대비 수정됨)
+                    if ($carousel.length) {
+                        $carousel[0].addEventListener('load', function () {
+                            updateSliderControlsBottom();
+                            updateSliderArrowPosition();
+                        }, true);
+                        $carousel[0].addEventListener('loadedmetadata', function () {
+                            updateSliderControlsBottom();
+                            updateSliderArrowPosition();
+                        }, true);
+                    }
+                    // KDP-123706 | 스크립트 추가 끝: 미디어 로드 캡처.
+
+                    vodCompoSlide('#slideCarousel5', 'type1', 3000, ctarrow_5250996, ctindi_5250996);
+
+                    // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
+                    // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
+                    // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
+                    // 영역: slideCarousel5 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
+                    // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
+                    // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
+                    (function () {
+                        var $slides = $carousel.find('.visual');
+                        var slideCount = $slides.length;
+                        if (!slideCount) return;
+
+                        var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+
+                        function equalizeBoxTitleHeights() {
+                            var isMobile = $(window).width() <= 800;
+                            var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                            var maxHeights = {};
+                            selectors.forEach(function(sel) { maxHeights[sel] = 0; });
+                            $carousel.find('.visual .box-title').each(function() {
+                                var $boxTitle = $(this);
+                                selectors.forEach(function(sel) {
+                                    $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                        $(this).css('min-height', '');
+                                        var h = $(this).outerHeight();
+                                        if (h > maxHeights[sel]) maxHeights[sel] = h;
+                                    });
+                                });
+                            });
+                            $carousel.find('.visual .box-title').each(function() {
+                                var $boxTitle = $(this);
+                                selectors.forEach(function(sel) {
+                                    $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                        $(this).css('min-height', maxHeights[sel] + 'px');
+                                    });
+                                });
+                            });
+                        }
+                        function hideEmptyBoxTitleElements() {
+                            var isMobile = $(window).width() <= 800;
+                            var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                            var slideCount = $carousel.find('.visual').length;
+                            if (!slideCount) return;
+                            selectors.forEach(function(sel) {
+                                var $elems = $carousel.find('.visual .box-title ' + sel);
+                                var hasTextCount = 0;
+                                $elems.not(excludeClass).not('.hidden').each(function() {
+                                    if ($(this).text().trim() !== '') hasTextCount++;
+                                });
+                                if (hasTextCount === 0) {
+                                    $elems.not('.hidden').addClass('hidden');
+                                }
+                            });
+                        }
+                        $carousel.on('init afterChange setPosition', function() {
+                            hideEmptyBoxTitleElements();
+                            equalizeBoxTitleHeights();
+                        });
+                        $(window).on('load resize', function() {
+                            hideEmptyBoxTitleElements();
+                            equalizeBoxTitleHeights();
+                        });
+                        (function() {
+                            hideEmptyBoxTitleElements();
+                            equalizeBoxTitleHeights();
+                        })();
+                    })();
+                    // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+                    // Equalize rendered disclaimers without changing the authored hidden state.
+                    function equalizeDiscHeights() {
+                        var $visibleDiscs = $();
+                        $carousel.find('.visual .box-disc').each(function () {
+                            var box = this;
+                            var $discs = $(box).find('.disc');
+                            $discs.each(function () {
+                                this.style.height = '';
+                                this.toggleAttribute('data-disc-empty', this.textContent.trim() === '');
+                            });
+
+                            var $rendered = $discs.filter(function () {
+                                return getComputedStyle(this).display !== 'none';
+                            });
+                            box.toggleAttribute('data-disc-empty', !$rendered.length);
+                            if (getComputedStyle(box).display !== 'none') {
+                                $visibleDiscs = $visibleDiscs.add($rendered);
+                            }
+                        });
+
+                        var maxHeight = 0;
+                        $visibleDiscs.each(function () {
+                            maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                        });
+                        if (maxHeight) $visibleDiscs.outerHeight(maxHeight);
+                        updateSliderControlsBottom();
+                    }
+
+                    $carousel.on('init afterChange setPosition reInit', equalizeDiscHeights);
+                    $(window).on('load resize', equalizeDiscHeights);
+                    equalizeDiscHeights();
+
+                    if ($carousel.hasClass('ind-in') && typeof ResizeObserver === 'function') {
+                        var controlsResizeObserver = new ResizeObserver(function () {
+                            updateSliderControlsBottom();
+                        });
+                        $carousel.find('.visual:not(.slick-cloned), .visual-area picture').each(function () {
+                            controlsResizeObserver.observe(this);
+                        });
+                    }
+
+                    // KDP-123706 | 스크립트 추가 시작: 기존 초기화 직후 위치 갱신.
+                    updateSliderControlsBottom();
+                    // 2026-11-30 | 퍼블 추가: 초기화 직후 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition();
+                    // KDP-123706 | 스크립트 추가 끝: 기존 초기화 직후 위치 갱신.
+
+                    $(window).resize(function () {
+                        ctarrow_5250996 = true;
+                        ctindi_5250996 = true;
+                        if (device.val == 't' || device.val == 'p') {
+                            if ("001" != "001") {
+                                ctindi_5250996 = false;
+                            }
+                            if ("001" != "001") {
+                                ctarrow_5250996 = false;
+                            }
+                        } else {
+                            if ("001" != "001") {
+                                ctindi_5250996 = false;
+                            }
+                            if ("002" != "001") {
+                                ctarrow_5250996 = false;
+                            }
+                        }
+
+                        if (ctindi_5250996) {
+                            $('#slideCarousel5').parent().find('.slider-controls').removeClass('hide');
+                        } else {
+                            $('#slideCarousel5').parent().find('.slider-controls').addClass('hide');
+                        }
+
+                        // KDP-123706 | 스크립트 추가 시작: 기존 resize 처리 후 위치 갱신.
+                        updateSliderControlsBottom();
+                        // 2026-11-30 | 퍼블 추가: resize 시 화살표 위치 갱신 호출 추가
+                        updateSliderArrowPosition();
+                        // KDP-123706 | 스크립트 추가 끝: resize 위치 갱신.
+                    });
+
+                    $(function () {
+                        $('#slideCarousel5').on({
+                            afterChange: function (event, slick, currentSlide) {
+                                var videoWrap = $(slick.$slides[currentSlide])[0];
+
+                                if (navigator.userAgent.indexOf('SECAPP') > -1 || navigator.userAgent.indexOf('SECTEST') > -1) {
+                                    try {
+                                        if (stGbCd == 20 || stGbCd == 30) {
+                                            window.secapp.setSecAppGnbTheme('BW');
+                                        } else {
+                                            window.secapp.setSecAppGnbTheme(videoWrap.dataset.control);
+                                        }
+                                    } catch (err) {
+                                    }
+                                }
+                            }
+                        });
+
+                        //Cliackable KV 랜딩영역 수정 및 태깅 적용
+                        $("#slideCarousel5 .component-text button").on("click", function () {
+                            $(this).closest(".clickable_dual>.component-text-inner").removeAttr('onclick');
+                            $(this).closest(".component-text").removeAttr('onclick');
+                        });
+
+                        //웹 접근성 수정으로 인하여 추가함.-LDS
+                        $("#slideCarousel5").find(".slider-controls .slick-dots li").each(function (item) {
+                            if ($(this).find("span").is(":empty")) {
+                                $(this).find("span").addClass("blind").text((item + 1) + "번째 슬라이드");
+                            }
+                        });
+                    });
+                    
+                    // 좌우 패딩 없애기
+                    /*
+                    var $vodSlider = $('.slider-carousel-visual.slick-initialized');
+                    if ($vodSlider.length) {
+                        $vodSlider.slick('slickSetOption', 'centerPadding', 0, true);
+                    }
+                    */
+
+                    // KDP-123706 | 스크립트 추가 시작: 컴포넌트별 실행 범위 닫기.
+                })($('#slideCarousel5'));
+                // KDP-123706 | 스크립트 추가 끝: 컴포넌트별 실행 범위 닫기.
+            </script>
+		</div>
+		<!-- e : 컴포넌트4 -->
+
     </div>
-    <!-- e : Feature full-bleed -->
+</div>
 </body>
 </html>
