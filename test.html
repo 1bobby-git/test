@@ -600,7 +600,7 @@
 
                             var picture = visualArea.querySelector('picture');
                             var imageRect = picture && picture.getBoundingClientRect();
-                            if (!imageRect || !imageRect.height) imageRect = visualArea.getBoundingClientRect();
+                            if (!imageRect || imageRect.height < controls.offsetHeight + 14) imageRect = visualArea.getBoundingClientRect();
                             if (!imageRect.height) return;
 
                             // Measure from the positioned parent's bottom to the actual image edge.
