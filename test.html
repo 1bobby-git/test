@@ -740,71 +740,50 @@
 
             // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
             // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
-            // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
-            // 영역: 현재 캐러셀 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
-            // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
-            // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
-            (function () {
-                var $slides = $carousel.find('.visual');
-                var slideCount = $slides.length;
-                if (!slideCount) return;
+            // 영역별로 제목 높이를 맞추고, 현재 화면에서 모두 비어 있는 영역만 숨긴다.
+            var boxTitleSelectors = ['.sub.above', '.title', '.sub.below', '.desc'];
 
-                var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+            function syncBoxTitleHeights() {
+                var excludeClass = window.matchMedia('(max-width: 800px)').matches ? '.pc-ver' : '.mo-ver';
+                var $boxTitles = $carousel.find('.visual .box-title');
 
-                function equalizeBoxTitleHeights() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var maxHeights = {};
-                    selectors.forEach(function(sel) { maxHeights[sel] = 0; });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', '');
-                                var h = $(this).outerHeight();
-                                if (h > maxHeights[sel]) maxHeights[sel] = h;
-                            });
-                        });
+                boxTitleSelectors.forEach(function (selector) {
+                    var $elements = $boxTitles.find(selector)
+                        .not(excludeClass)
+                        .not('[hidden], .hidden:not([data-box-title-empty])');
+                    var $originals = $elements.filter(function () {
+                        return !$(this).closest('.slick-cloned').length;
                     });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', maxHeights[sel] + 'px');
-                            });
-                        });
+                    var hasText = $originals.get().some(function (element) {
+                        return element.textContent.trim() !== '';
                     });
-                }
-                function hideEmptyBoxTitleElements() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var slideCount = $carousel.find('.visual').length;
-                    if (!slideCount) return;
-                    selectors.forEach(function(sel) {
-                        var $elems = $carousel.find('.visual .box-title ' + sel);
-                        var hasTextCount = 0;
-                        $elems.not(excludeClass).not('.hidden').each(function() {
-                            if ($(this).text().trim() !== '') hasTextCount++;
-                        });
-                        if (hasTextCount === 0) {
-                            $elems.not('.hidden').addClass('hidden');
-                        }
+
+                    // 마크업에 지정된 hidden은 유지하고, 이 함수가 붙인 hidden만 갱신한다.
+                    $elements.each(function () {
+                        this.style.minHeight = '';
+                        this.classList.toggle('hidden', !hasText);
+                        this.toggleAttribute('data-box-title-empty', !hasText);
                     });
-                }
-                $carousel.on('init afterChange setPosition', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
+                    if (!hasText) return;
+
+                    var maxHeight = 0;
+                    $originals.each(function () {
+                        maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                    });
+                    $elements.each(function () {
+                        var $element = $(this);
+                        var inset = $element.css('box-sizing') === 'border-box' ? 0 : $element.outerHeight() - $element.height();
+                        this.style.minHeight = Math.max(0, maxHeight - inset) + 'px';
+                    });
                 });
-                $(window).on('load resize', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                });
-                (function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                })();
-            })();
-            // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+                updateSliderControlsBottom();
+                updateSliderArrowPosition();
+            }
+
+            $carousel.on('init afterChange setPosition reInit', syncBoxTitleHeights);
+            $(window).on('load resize', syncBoxTitleHeights);
+            syncBoxTitleHeights();
 
             // Equalize rendered disclaimers without changing the authored hidden state.
             function equalizeDiscHeights() {
@@ -1292,71 +1271,50 @@
 
             // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
             // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
-            // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
-            // 영역: 현재 캐러셀 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
-            // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
-            // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
-            (function () {
-                var $slides = $carousel.find('.visual');
-                var slideCount = $slides.length;
-                if (!slideCount) return;
+            // 영역별로 제목 높이를 맞추고, 현재 화면에서 모두 비어 있는 영역만 숨긴다.
+            var boxTitleSelectors = ['.sub.above', '.title', '.sub.below', '.desc'];
 
-                var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+            function syncBoxTitleHeights() {
+                var excludeClass = window.matchMedia('(max-width: 800px)').matches ? '.pc-ver' : '.mo-ver';
+                var $boxTitles = $carousel.find('.visual .box-title');
 
-                function equalizeBoxTitleHeights() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var maxHeights = {};
-                    selectors.forEach(function(sel) { maxHeights[sel] = 0; });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', '');
-                                var h = $(this).outerHeight();
-                                if (h > maxHeights[sel]) maxHeights[sel] = h;
-                            });
-                        });
+                boxTitleSelectors.forEach(function (selector) {
+                    var $elements = $boxTitles.find(selector)
+                        .not(excludeClass)
+                        .not('[hidden], .hidden:not([data-box-title-empty])');
+                    var $originals = $elements.filter(function () {
+                        return !$(this).closest('.slick-cloned').length;
                     });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', maxHeights[sel] + 'px');
-                            });
-                        });
+                    var hasText = $originals.get().some(function (element) {
+                        return element.textContent.trim() !== '';
                     });
-                }
-                function hideEmptyBoxTitleElements() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var slideCount = $carousel.find('.visual').length;
-                    if (!slideCount) return;
-                    selectors.forEach(function(sel) {
-                        var $elems = $carousel.find('.visual .box-title ' + sel);
-                        var hasTextCount = 0;
-                        $elems.not(excludeClass).not('.hidden').each(function() {
-                            if ($(this).text().trim() !== '') hasTextCount++;
-                        });
-                        if (hasTextCount === 0) {
-                            $elems.not('.hidden').addClass('hidden');
-                        }
+
+                    // 마크업에 지정된 hidden은 유지하고, 이 함수가 붙인 hidden만 갱신한다.
+                    $elements.each(function () {
+                        this.style.minHeight = '';
+                        this.classList.toggle('hidden', !hasText);
+                        this.toggleAttribute('data-box-title-empty', !hasText);
                     });
-                }
-                $carousel.on('init afterChange setPosition', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
+                    if (!hasText) return;
+
+                    var maxHeight = 0;
+                    $originals.each(function () {
+                        maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                    });
+                    $elements.each(function () {
+                        var $element = $(this);
+                        var inset = $element.css('box-sizing') === 'border-box' ? 0 : $element.outerHeight() - $element.height();
+                        this.style.minHeight = Math.max(0, maxHeight - inset) + 'px';
+                    });
                 });
-                $(window).on('load resize', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                });
-                (function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                })();
-            })();
-            // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+                updateSliderControlsBottom();
+                updateSliderArrowPosition();
+            }
+
+            $carousel.on('init afterChange setPosition reInit', syncBoxTitleHeights);
+            $(window).on('load resize', syncBoxTitleHeights);
+            syncBoxTitleHeights();
 
             // Equalize rendered disclaimers without changing the authored hidden state.
             function equalizeDiscHeights() {
@@ -1844,71 +1802,50 @@
 
             // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
             // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
-            // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
-            // 영역: 현재 캐러셀 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
-            // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
-            // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
-            (function () {
-                var $slides = $carousel.find('.visual');
-                var slideCount = $slides.length;
-                if (!slideCount) return;
+            // 영역별로 제목 높이를 맞추고, 현재 화면에서 모두 비어 있는 영역만 숨긴다.
+            var boxTitleSelectors = ['.sub.above', '.title', '.sub.below', '.desc'];
 
-                var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+            function syncBoxTitleHeights() {
+                var excludeClass = window.matchMedia('(max-width: 800px)').matches ? '.pc-ver' : '.mo-ver';
+                var $boxTitles = $carousel.find('.visual .box-title');
 
-                function equalizeBoxTitleHeights() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var maxHeights = {};
-                    selectors.forEach(function(sel) { maxHeights[sel] = 0; });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', '');
-                                var h = $(this).outerHeight();
-                                if (h > maxHeights[sel]) maxHeights[sel] = h;
-                            });
-                        });
+                boxTitleSelectors.forEach(function (selector) {
+                    var $elements = $boxTitles.find(selector)
+                        .not(excludeClass)
+                        .not('[hidden], .hidden:not([data-box-title-empty])');
+                    var $originals = $elements.filter(function () {
+                        return !$(this).closest('.slick-cloned').length;
                     });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', maxHeights[sel] + 'px');
-                            });
-                        });
+                    var hasText = $originals.get().some(function (element) {
+                        return element.textContent.trim() !== '';
                     });
-                }
-                function hideEmptyBoxTitleElements() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var slideCount = $carousel.find('.visual').length;
-                    if (!slideCount) return;
-                    selectors.forEach(function(sel) {
-                        var $elems = $carousel.find('.visual .box-title ' + sel);
-                        var hasTextCount = 0;
-                        $elems.not(excludeClass).not('.hidden').each(function() {
-                            if ($(this).text().trim() !== '') hasTextCount++;
-                        });
-                        if (hasTextCount === 0) {
-                            $elems.not('.hidden').addClass('hidden');
-                        }
+
+                    // 마크업에 지정된 hidden은 유지하고, 이 함수가 붙인 hidden만 갱신한다.
+                    $elements.each(function () {
+                        this.style.minHeight = '';
+                        this.classList.toggle('hidden', !hasText);
+                        this.toggleAttribute('data-box-title-empty', !hasText);
                     });
-                }
-                $carousel.on('init afterChange setPosition', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
+                    if (!hasText) return;
+
+                    var maxHeight = 0;
+                    $originals.each(function () {
+                        maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                    });
+                    $elements.each(function () {
+                        var $element = $(this);
+                        var inset = $element.css('box-sizing') === 'border-box' ? 0 : $element.outerHeight() - $element.height();
+                        this.style.minHeight = Math.max(0, maxHeight - inset) + 'px';
+                    });
                 });
-                $(window).on('load resize', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                });
-                (function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                })();
-            })();
-            // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+                updateSliderControlsBottom();
+                updateSliderArrowPosition();
+            }
+
+            $carousel.on('init afterChange setPosition reInit', syncBoxTitleHeights);
+            $(window).on('load resize', syncBoxTitleHeights);
+            syncBoxTitleHeights();
 
             // Equalize rendered disclaimers without changing the authored hidden state.
             function equalizeDiscHeights() {
@@ -2396,71 +2333,50 @@
 
             // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
             // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
-            // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
-            // 영역: 현재 캐러셀 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
-            // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
-            // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
-            (function () {
-                var $slides = $carousel.find('.visual');
-                var slideCount = $slides.length;
-                if (!slideCount) return;
+            // 영역별로 제목 높이를 맞추고, 현재 화면에서 모두 비어 있는 영역만 숨긴다.
+            var boxTitleSelectors = ['.sub.above', '.title', '.sub.below', '.desc'];
 
-                var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+            function syncBoxTitleHeights() {
+                var excludeClass = window.matchMedia('(max-width: 800px)').matches ? '.pc-ver' : '.mo-ver';
+                var $boxTitles = $carousel.find('.visual .box-title');
 
-                function equalizeBoxTitleHeights() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var maxHeights = {};
-                    selectors.forEach(function(sel) { maxHeights[sel] = 0; });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', '');
-                                var h = $(this).outerHeight();
-                                if (h > maxHeights[sel]) maxHeights[sel] = h;
-                            });
-                        });
+                boxTitleSelectors.forEach(function (selector) {
+                    var $elements = $boxTitles.find(selector)
+                        .not(excludeClass)
+                        .not('[hidden], .hidden:not([data-box-title-empty])');
+                    var $originals = $elements.filter(function () {
+                        return !$(this).closest('.slick-cloned').length;
                     });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', maxHeights[sel] + 'px');
-                            });
-                        });
+                    var hasText = $originals.get().some(function (element) {
+                        return element.textContent.trim() !== '';
                     });
-                }
-                function hideEmptyBoxTitleElements() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var slideCount = $carousel.find('.visual').length;
-                    if (!slideCount) return;
-                    selectors.forEach(function(sel) {
-                        var $elems = $carousel.find('.visual .box-title ' + sel);
-                        var hasTextCount = 0;
-                        $elems.not(excludeClass).not('.hidden').each(function() {
-                            if ($(this).text().trim() !== '') hasTextCount++;
-                        });
-                        if (hasTextCount === 0) {
-                            $elems.not('.hidden').addClass('hidden');
-                        }
+
+                    // 마크업에 지정된 hidden은 유지하고, 이 함수가 붙인 hidden만 갱신한다.
+                    $elements.each(function () {
+                        this.style.minHeight = '';
+                        this.classList.toggle('hidden', !hasText);
+                        this.toggleAttribute('data-box-title-empty', !hasText);
                     });
-                }
-                $carousel.on('init afterChange setPosition', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
+                    if (!hasText) return;
+
+                    var maxHeight = 0;
+                    $originals.each(function () {
+                        maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                    });
+                    $elements.each(function () {
+                        var $element = $(this);
+                        var inset = $element.css('box-sizing') === 'border-box' ? 0 : $element.outerHeight() - $element.height();
+                        this.style.minHeight = Math.max(0, maxHeight - inset) + 'px';
+                    });
                 });
-                $(window).on('load resize', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                });
-                (function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                })();
-            })();
-            // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+                updateSliderControlsBottom();
+                updateSliderArrowPosition();
+            }
+
+            $carousel.on('init afterChange setPosition reInit', syncBoxTitleHeights);
+            $(window).on('load resize', syncBoxTitleHeights);
+            syncBoxTitleHeights();
 
             // Equalize rendered disclaimers without changing the authored hidden state.
             function equalizeDiscHeights() {
@@ -2948,71 +2864,50 @@
 
             // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
             // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
-            // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
-            // 영역: 현재 캐러셀 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
-            // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
-            // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
-            (function () {
-                var $slides = $carousel.find('.visual');
-                var slideCount = $slides.length;
-                if (!slideCount) return;
+            // 영역별로 제목 높이를 맞추고, 현재 화면에서 모두 비어 있는 영역만 숨긴다.
+            var boxTitleSelectors = ['.sub.above', '.title', '.sub.below', '.desc'];
 
-                var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+            function syncBoxTitleHeights() {
+                var excludeClass = window.matchMedia('(max-width: 800px)').matches ? '.pc-ver' : '.mo-ver';
+                var $boxTitles = $carousel.find('.visual .box-title');
 
-                function equalizeBoxTitleHeights() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var maxHeights = {};
-                    selectors.forEach(function(sel) { maxHeights[sel] = 0; });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', '');
-                                var h = $(this).outerHeight();
-                                if (h > maxHeights[sel]) maxHeights[sel] = h;
-                            });
-                        });
+                boxTitleSelectors.forEach(function (selector) {
+                    var $elements = $boxTitles.find(selector)
+                        .not(excludeClass)
+                        .not('[hidden], .hidden:not([data-box-title-empty])');
+                    var $originals = $elements.filter(function () {
+                        return !$(this).closest('.slick-cloned').length;
                     });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', maxHeights[sel] + 'px');
-                            });
-                        });
+                    var hasText = $originals.get().some(function (element) {
+                        return element.textContent.trim() !== '';
                     });
-                }
-                function hideEmptyBoxTitleElements() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var slideCount = $carousel.find('.visual').length;
-                    if (!slideCount) return;
-                    selectors.forEach(function(sel) {
-                        var $elems = $carousel.find('.visual .box-title ' + sel);
-                        var hasTextCount = 0;
-                        $elems.not(excludeClass).not('.hidden').each(function() {
-                            if ($(this).text().trim() !== '') hasTextCount++;
-                        });
-                        if (hasTextCount === 0) {
-                            $elems.not('.hidden').addClass('hidden');
-                        }
+
+                    // 마크업에 지정된 hidden은 유지하고, 이 함수가 붙인 hidden만 갱신한다.
+                    $elements.each(function () {
+                        this.style.minHeight = '';
+                        this.classList.toggle('hidden', !hasText);
+                        this.toggleAttribute('data-box-title-empty', !hasText);
                     });
-                }
-                $carousel.on('init afterChange setPosition', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
+                    if (!hasText) return;
+
+                    var maxHeight = 0;
+                    $originals.each(function () {
+                        maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                    });
+                    $elements.each(function () {
+                        var $element = $(this);
+                        var inset = $element.css('box-sizing') === 'border-box' ? 0 : $element.outerHeight() - $element.height();
+                        this.style.minHeight = Math.max(0, maxHeight - inset) + 'px';
+                    });
                 });
-                $(window).on('load resize', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                });
-                (function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                })();
-            })();
-            // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+                updateSliderControlsBottom();
+                updateSliderArrowPosition();
+            }
+
+            $carousel.on('init afterChange setPosition reInit', syncBoxTitleHeights);
+            $(window).on('load resize', syncBoxTitleHeights);
+            syncBoxTitleHeights();
 
             // Equalize rendered disclaimers without changing the authored hidden state.
             function equalizeDiscHeights() {
@@ -3500,71 +3395,50 @@
 
             // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
             // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
-            // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
-            // 영역: 현재 캐러셀 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
-            // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
-            // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
-            (function () {
-                var $slides = $carousel.find('.visual');
-                var slideCount = $slides.length;
-                if (!slideCount) return;
+            // 영역별로 제목 높이를 맞추고, 현재 화면에서 모두 비어 있는 영역만 숨긴다.
+            var boxTitleSelectors = ['.sub.above', '.title', '.sub.below', '.desc'];
 
-                var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+            function syncBoxTitleHeights() {
+                var excludeClass = window.matchMedia('(max-width: 800px)').matches ? '.pc-ver' : '.mo-ver';
+                var $boxTitles = $carousel.find('.visual .box-title');
 
-                function equalizeBoxTitleHeights() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var maxHeights = {};
-                    selectors.forEach(function(sel) { maxHeights[sel] = 0; });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', '');
-                                var h = $(this).outerHeight();
-                                if (h > maxHeights[sel]) maxHeights[sel] = h;
-                            });
-                        });
+                boxTitleSelectors.forEach(function (selector) {
+                    var $elements = $boxTitles.find(selector)
+                        .not(excludeClass)
+                        .not('[hidden], .hidden:not([data-box-title-empty])');
+                    var $originals = $elements.filter(function () {
+                        return !$(this).closest('.slick-cloned').length;
                     });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', maxHeights[sel] + 'px');
-                            });
-                        });
+                    var hasText = $originals.get().some(function (element) {
+                        return element.textContent.trim() !== '';
                     });
-                }
-                function hideEmptyBoxTitleElements() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var slideCount = $carousel.find('.visual').length;
-                    if (!slideCount) return;
-                    selectors.forEach(function(sel) {
-                        var $elems = $carousel.find('.visual .box-title ' + sel);
-                        var hasTextCount = 0;
-                        $elems.not(excludeClass).not('.hidden').each(function() {
-                            if ($(this).text().trim() !== '') hasTextCount++;
-                        });
-                        if (hasTextCount === 0) {
-                            $elems.not('.hidden').addClass('hidden');
-                        }
+
+                    // 마크업에 지정된 hidden은 유지하고, 이 함수가 붙인 hidden만 갱신한다.
+                    $elements.each(function () {
+                        this.style.minHeight = '';
+                        this.classList.toggle('hidden', !hasText);
+                        this.toggleAttribute('data-box-title-empty', !hasText);
                     });
-                }
-                $carousel.on('init afterChange setPosition', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
+                    if (!hasText) return;
+
+                    var maxHeight = 0;
+                    $originals.each(function () {
+                        maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                    });
+                    $elements.each(function () {
+                        var $element = $(this);
+                        var inset = $element.css('box-sizing') === 'border-box' ? 0 : $element.outerHeight() - $element.height();
+                        this.style.minHeight = Math.max(0, maxHeight - inset) + 'px';
+                    });
                 });
-                $(window).on('load resize', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                });
-                (function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                })();
-            })();
-            // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+                updateSliderControlsBottom();
+                updateSliderArrowPosition();
+            }
+
+            $carousel.on('init afterChange setPosition reInit', syncBoxTitleHeights);
+            $(window).on('load resize', syncBoxTitleHeights);
+            syncBoxTitleHeights();
 
             // Equalize rendered disclaimers without changing the authored hidden state.
             function equalizeDiscHeights() {
@@ -3806,8 +3680,8 @@
 				<div class="component-text txt-mid-center txtm-bottom-center" >
 					<div class="component-text-inner" >
 						<div class="box-title offerVer">
-						<h2 class="title mo-ver nh_normal" style="color:#000000">공통 디스클레이머</h2>
-						<h2 class="title pc-ver nh_normal" style="color:#000000">공통 디스클레이머</h2>
+						<h2 class="title mo-ver nh_normal" style="color:#000000"></h2>
+						<h2 class="title pc-ver nh_normal" style="color:#000000"></h2>
 						<h2 class="sub below mo-ver " style="color:#000000">옵티 멀티 드라이</h2>
 						<h2 class="sub below pc-ver " style="color:#000000">옵티 멀티 드라이</h2>
 						<p class="desc mo-ver nde_normal" style="color:#000000">회전식 건조기를 사용해야 하지만 너무 많은 에너지를 사용하고 싶지 않은가요?<br>Optimal Dry 스마트 기술은 습도 및 온도 센서를 사용하여 건조 시간을 조정합니다</p>
@@ -4052,71 +3926,50 @@
 
             // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
             // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
-            // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
-            // 영역: 현재 캐러셀 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
-            // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
-            // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
-            (function () {
-                var $slides = $carousel.find('.visual');
-                var slideCount = $slides.length;
-                if (!slideCount) return;
+            // 영역별로 제목 높이를 맞추고, 현재 화면에서 모두 비어 있는 영역만 숨긴다.
+            var boxTitleSelectors = ['.sub.above', '.title', '.sub.below', '.desc'];
 
-                var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+            function syncBoxTitleHeights() {
+                var excludeClass = window.matchMedia('(max-width: 800px)').matches ? '.pc-ver' : '.mo-ver';
+                var $boxTitles = $carousel.find('.visual .box-title');
 
-                function equalizeBoxTitleHeights() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var maxHeights = {};
-                    selectors.forEach(function(sel) { maxHeights[sel] = 0; });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', '');
-                                var h = $(this).outerHeight();
-                                if (h > maxHeights[sel]) maxHeights[sel] = h;
-                            });
-                        });
+                boxTitleSelectors.forEach(function (selector) {
+                    var $elements = $boxTitles.find(selector)
+                        .not(excludeClass)
+                        .not('[hidden], .hidden:not([data-box-title-empty])');
+                    var $originals = $elements.filter(function () {
+                        return !$(this).closest('.slick-cloned').length;
                     });
-                    $carousel.find('.visual .box-title').each(function() {
-                        var $boxTitle = $(this);
-                        selectors.forEach(function(sel) {
-                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
-                                $(this).css('min-height', maxHeights[sel] + 'px');
-                            });
-                        });
+                    var hasText = $originals.get().some(function (element) {
+                        return element.textContent.trim() !== '';
                     });
-                }
-                function hideEmptyBoxTitleElements() {
-                    var isMobile = $(window).width() <= 800;
-                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
-                    var slideCount = $carousel.find('.visual').length;
-                    if (!slideCount) return;
-                    selectors.forEach(function(sel) {
-                        var $elems = $carousel.find('.visual .box-title ' + sel);
-                        var hasTextCount = 0;
-                        $elems.not(excludeClass).not('.hidden').each(function() {
-                            if ($(this).text().trim() !== '') hasTextCount++;
-                        });
-                        if (hasTextCount === 0) {
-                            $elems.not('.hidden').addClass('hidden');
-                        }
+
+                    // 마크업에 지정된 hidden은 유지하고, 이 함수가 붙인 hidden만 갱신한다.
+                    $elements.each(function () {
+                        this.style.minHeight = '';
+                        this.classList.toggle('hidden', !hasText);
+                        this.toggleAttribute('data-box-title-empty', !hasText);
                     });
-                }
-                $carousel.on('init afterChange setPosition', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
+                    if (!hasText) return;
+
+                    var maxHeight = 0;
+                    $originals.each(function () {
+                        maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                    });
+                    $elements.each(function () {
+                        var $element = $(this);
+                        var inset = $element.css('box-sizing') === 'border-box' ? 0 : $element.outerHeight() - $element.height();
+                        this.style.minHeight = Math.max(0, maxHeight - inset) + 'px';
+                    });
                 });
-                $(window).on('load resize', function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                });
-                (function() {
-                    hideEmptyBoxTitleElements();
-                    equalizeBoxTitleHeights();
-                })();
-            })();
-            // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+                updateSliderControlsBottom();
+                updateSliderArrowPosition();
+            }
+
+            $carousel.on('init afterChange setPosition reInit', syncBoxTitleHeights);
+            $(window).on('load resize', syncBoxTitleHeights);
+            syncBoxTitleHeights();
 
             // Equalize rendered disclaimers without changing the authored hidden state.
             function equalizeDiscHeights() {
