@@ -572,6 +572,360 @@
                 </div>
 			</div>
 
+    <script>
+        (function ($carousel) {
+            // KDP-123706 | 스크립트 추가 시작: ind-in 컨트롤 위치 보정 (컴포넌트별 적용, ind-out은 건너뜀).
+            var controlsFrame = null;
+            var controlsNextSlide = null;
+
+            function updateSliderControlsBottom(nextSlide) {
+                if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                if (typeof nextSlide === 'number') controlsNextSlide = nextSlide;
+                if (controlsFrame !== null) return;
+                controlsFrame = requestAnimationFrame(function () {
+                    controlsFrame = null;
+                    var targetIndex = controlsNextSlide;
+                    controlsNextSlide = null;
+                    if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                    var slick = $carousel.slick('getSlick');
+                    if (!slick || slick.unslicked || !slick.$slides) return;
+                    var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                    var controls = $carousel.siblings('.slider-controls')[0];
+                    var parent = controls && controls.offsetParent;
+                    var visualArea = visual && visual.querySelector('.visual-area');
+                    if (!visualArea || !controls || !parent || !controls.getClientRects().length) return;
+
+                    var picture = visualArea.querySelector('picture');
+                    var imageRect = picture && picture.getBoundingClientRect();
+                    if (!imageRect || imageRect.height < controls.offsetHeight + 14) imageRect = visualArea.getBoundingClientRect();
+                    if (!imageRect.height) return;
+
+                    // Measure from the positioned parent's bottom to the actual image edge.
+                    var parentBottom = parent.getBoundingClientRect().top + parent.clientTop + parent.clientHeight - parent.scrollTop;
+                    var marginBottom = parseFloat(getComputedStyle(controls).marginBottom) || 0;
+                    var bottom = (parentBottom - imageRect.bottom + 14 - marginBottom) + 'px';
+                    if (controls.style.bottom !== bottom) controls.style.bottom = bottom;
+                    if (slick.animating) updateSliderControlsBottom();
+                });
+            }
+            // KDP-123706 | 스크립트 추가 끝: ind-in 컨트롤 위치 보정.
+
+            // 2026-11-30 | 퍼블 추가 시작: 슬라이더 화살표(.slick-arrow) 위치 보정 로직 (Untitled-1.js 대비 추가됨)
+            var arrowFrame = null;
+            var arrowNextSlide = null;
+
+            function updateSliderArrowPosition(nextSlide) {
+                if (typeof nextSlide === 'number') arrowNextSlide = nextSlide;
+                if (arrowFrame !== null) return;
+                arrowFrame = requestAnimationFrame(function () {
+                    arrowFrame = null;
+                    var targetIndex = arrowNextSlide;
+                    arrowNextSlide = null;
+                    if (!$carousel.is('.slick-initialized')) return;
+                    var slick = $carousel.slick('getSlick');
+                    if (!slick || slick.unslicked || !slick.$slides) return;
+                    var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                    if (!visual) return;
+                    var visualArea = visual.querySelector('.visual-area');
+                    if (!visualArea || !visualArea.getClientRects().length) return;
+                    var visualAreaRect = visualArea.getBoundingClientRect();
+                    if (!visualAreaRect.height) return;
+                    var sliderEl = $carousel[0];
+                    var sliderRect = sliderEl.getBoundingClientRect();
+                    var arrowTop = (visualAreaRect.top - sliderRect.top) + (visualAreaRect.height / 2);
+                    arrowTop = Math.max(0, arrowTop);
+                    $carousel.find('.slick-arrow').each(function () {
+                        this.style.top = arrowTop + 'px';
+                        this.style.transform = 'translateY(-50%)';
+                    });
+                });
+            }
+            // 2026-11-30 | 퍼블 추가 끝: 슬라이더 화살표 위치 보정 로직
+
+            if (device.isApp == true) {
+                $carousel.on('init', function (event, slick) {
+                    try {
+                        if (stGbCd == 20 || stGbCd == 30) {
+                            window.secapp.setSecAppGnbTheme('BW');
+                        } else {
+                            window.secapp.setSecAppGnbTheme(slick.$slides[0].dataset.control);
+                        }
+                    } catch (err) {
+                    }
+                });
+            }
+
+            var ctarrow = true;
+            var ctindi = true;
+            if (device.val == 't' || device.val == 'p') {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("001" != "001") {
+                    ctarrow = false;
+                }
+            } else {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("002" != "001") {
+                    ctarrow = false;
+                }
+            }
+
+            function updateTabindex() {
+                $carousel.find(".slick-slide").each(function (index, item) {
+                    var $item = $(item);
+                    var $anchor = $item.find("a, button");
+
+                    if ($item.hasClass("slick-active")) {
+                        $anchor.attr("tabindex", "0").attr("aria-hidden", "false");
+                    } else {
+                        $anchor.attr("tabindex", "-1").attr("aria-hidden", "true");
+                    }
+                });
+            }
+
+            // KDP-123706 | 스크립트 수정 시작: Slick 이벤트 연결 (원본 init/afterChange 유지).
+            $carousel.on({
+                init: function (event, slick) {
+                    updateTabindex();
+                    // KDP-123706 | 스크립트 추가 시작: init 위치 갱신.
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                    // KDP-123706 | 스크립트 추가 끝: init 위치 갱신.
+                },
+                afterChange: function (event, slick, currentSlide) {
+                    updateTabindex();
+                    // KDP-123706 | 스크립트 추가 시작: afterChange 위치 갱신.
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                    // KDP-123706 | 스크립트 추가 끝: afterChange 위치 갱신.
+                },
+                // KDP-123706 | 스크립트 추가 시작: 전환 대상 선반영과 레이아웃/재초기화 갱신.
+                beforeChange: function (event, slick, currentSlide, nextSlide) {
+                    updateSliderControlsBottom(nextSlide);
+                    // 2026-11-30 | 퍼블 추가: 전환 대상 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition(nextSlide);
+                },
+                setPosition: function () {
+                    updateSliderControlsBottom();
+                    // 2026-11-30 | 퍼블 추가: setPosition 시 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition();
+                },
+                reInit: function () {
+                    updateSliderControlsBottom();
+                    // 2026-11-30 | 퍼블 추가: reInit 시 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition();
+                }
+                // KDP-123706 | 스크립트 추가 끝: Slick 보정 이벤트.
+            });
+            // KDP-123706 | 스크립트 수정 끝: Slick 이벤트 연결.
+
+            // KDP-123706 | 스크립트 추가 시작: 이 컴포넌트의 미디어 로드 캡처.
+            // 2026-11-30 | 퍼블 수정: 익명 함수로 래핑하여 화살표 위치 갱신 함수(updateSliderArrowPosition) 함께 호출하도록 변경 (Untitled-1.js 대비 수정됨)
+            if ($carousel.length) {
+                $carousel[0].addEventListener('load', function () {
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                }, true);
+                $carousel[0].addEventListener('loadedmetadata', function () {
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                }, true);
+            }
+            // KDP-123706 | 스크립트 추가 끝: 미디어 로드 캡처.
+
+            vodCompoSlide('#' + $carousel.attr('id'), 'type1', 3000, ctarrow, ctindi);
+
+            // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
+            // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
+            // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
+            // 영역: 현재 캐러셀 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
+            // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
+            // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
+            (function () {
+                var $slides = $carousel.find('.visual');
+                var slideCount = $slides.length;
+                if (!slideCount) return;
+
+                var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+
+                function equalizeBoxTitleHeights() {
+                    var isMobile = $(window).width() <= 800;
+                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                    var maxHeights = {};
+                    selectors.forEach(function(sel) { maxHeights[sel] = 0; });
+                    $carousel.find('.visual .box-title').each(function() {
+                        var $boxTitle = $(this);
+                        selectors.forEach(function(sel) {
+                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                $(this).css('min-height', '');
+                                var h = $(this).outerHeight();
+                                if (h > maxHeights[sel]) maxHeights[sel] = h;
+                            });
+                        });
+                    });
+                    $carousel.find('.visual .box-title').each(function() {
+                        var $boxTitle = $(this);
+                        selectors.forEach(function(sel) {
+                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                $(this).css('min-height', maxHeights[sel] + 'px');
+                            });
+                        });
+                    });
+                }
+                function hideEmptyBoxTitleElements() {
+                    var isMobile = $(window).width() <= 800;
+                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                    var slideCount = $carousel.find('.visual').length;
+                    if (!slideCount) return;
+                    selectors.forEach(function(sel) {
+                        var $elems = $carousel.find('.visual .box-title ' + sel);
+                        var hasTextCount = 0;
+                        $elems.not(excludeClass).not('.hidden').each(function() {
+                            if ($(this).text().trim() !== '') hasTextCount++;
+                        });
+                        if (hasTextCount === 0) {
+                            $elems.not('.hidden').addClass('hidden');
+                        }
+                    });
+                }
+                $carousel.on('init afterChange setPosition', function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                });
+                $(window).on('load resize', function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                });
+                (function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                })();
+            })();
+            // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+            // Equalize rendered disclaimers without changing the authored hidden state.
+            function equalizeDiscHeights() {
+                var $visibleDiscs = $();
+                $carousel.find('.visual .box-disc').each(function () {
+                    var box = this;
+                    var $discs = $(box).find('.disc');
+                    $discs.each(function () {
+                        this.style.height = '';
+                        this.toggleAttribute('data-disc-empty', this.textContent.trim() === '');
+                    });
+
+                    var $rendered = $discs.filter(function () {
+                        return getComputedStyle(this).display !== 'none';
+                    });
+                    box.toggleAttribute('data-disc-empty', !$rendered.length);
+                    if (getComputedStyle(box).display !== 'none') {
+                        $visibleDiscs = $visibleDiscs.add($rendered);
+                    }
+                });
+
+                var maxHeight = 0;
+                $visibleDiscs.each(function () {
+                    maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                });
+                if (maxHeight) $visibleDiscs.outerHeight(maxHeight);
+                updateSliderControlsBottom();
+            }
+
+            $carousel.on('init afterChange setPosition reInit', equalizeDiscHeights);
+            $(window).on('load resize', equalizeDiscHeights);
+            equalizeDiscHeights();
+
+            if ($carousel.hasClass('ind-in') && typeof ResizeObserver === 'function') {
+                var controlsResizeObserver = new ResizeObserver(function () {
+                    updateSliderControlsBottom();
+                });
+                $carousel.find('.visual:not(.slick-cloned), .visual-area picture').each(function () {
+                    controlsResizeObserver.observe(this);
+                });
+            }
+
+            // KDP-123706 | 스크립트 추가 시작: 기존 초기화 직후 위치 갱신.
+            updateSliderControlsBottom();
+            // 2026-11-30 | 퍼블 추가: 초기화 직후 화살표 위치 갱신 호출 추가
+            updateSliderArrowPosition();
+            // KDP-123706 | 스크립트 추가 끝: 기존 초기화 직후 위치 갱신.
+
+            $(window).resize(function () {
+                ctarrow = true;
+                ctindi = true;
+                if (device.val == 't' || device.val == 'p') {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("001" != "001") {
+                        ctarrow = false;
+                    }
+                } else {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("002" != "001") {
+                        ctarrow = false;
+                    }
+                }
+
+                if (ctindi) {
+                    $carousel.parent().find('.slider-controls').removeClass('hide');
+                } else {
+                    $carousel.parent().find('.slider-controls').addClass('hide');
+                }
+
+                // KDP-123706 | 스크립트 추가 시작: 기존 resize 처리 후 위치 갱신.
+                updateSliderControlsBottom();
+                // 2026-11-30 | 퍼블 추가: resize 시 화살표 위치 갱신 호출 추가
+                updateSliderArrowPosition();
+                // KDP-123706 | 스크립트 추가 끝: resize 위치 갱신.
+            });
+
+            $(function () {
+                $carousel.on({
+                    afterChange: function (event, slick, currentSlide) {
+                        var videoWrap = $(slick.$slides[currentSlide])[0];
+
+                        if (navigator.userAgent.indexOf('SECAPP') > -1 || navigator.userAgent.indexOf('SECTEST') > -1) {
+                            try {
+                                if (stGbCd == 20 || stGbCd == 30) {
+                                    window.secapp.setSecAppGnbTheme('BW');
+                                } else {
+                                    window.secapp.setSecAppGnbTheme(videoWrap.dataset.control);
+                                }
+                            } catch (err) {
+                            }
+                        }
+                    }
+                });
+
+                //Cliackable KV 랜딩영역 수정 및 태깅 적용
+                $carousel.find(".component-text button").on("click", function () {
+                    $(this).closest(".clickable_dual>.component-text-inner").removeAttr('onclick');
+                    $(this).closest(".component-text").removeAttr('onclick');
+                });
+
+                //웹 접근성 수정으로 인하여 추가함.-LDS
+                $carousel.find(".slider-controls .slick-dots li").each(function (item) {
+                    if ($(this).find("span").is(":empty")) {
+                        $(this).find("span").addClass("blind").text((item + 1) + "번째 슬라이드");
+                    }
+                });
+            });
+
+            // 좌우 패딩 없애기
+            /*
+            var $vodSlider = $('.slider-carousel-visual.slick-initialized');
+            if ($vodSlider.length) {
+                $vodSlider.slick('slickSetOption', 'centerPadding', 0, true);
+            }
+            */
+        })($('#slideCarousel5'));
+    </script>
 		</div>
 		<!-- e : 컴포넌트4 -->
 
@@ -770,6 +1124,360 @@
 	</div>
 	<!-- e : component-contents -->
 
+    <script>
+        (function ($carousel) {
+            // KDP-123706 | 스크립트 추가 시작: ind-in 컨트롤 위치 보정 (컴포넌트별 적용, ind-out은 건너뜀).
+            var controlsFrame = null;
+            var controlsNextSlide = null;
+
+            function updateSliderControlsBottom(nextSlide) {
+                if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                if (typeof nextSlide === 'number') controlsNextSlide = nextSlide;
+                if (controlsFrame !== null) return;
+                controlsFrame = requestAnimationFrame(function () {
+                    controlsFrame = null;
+                    var targetIndex = controlsNextSlide;
+                    controlsNextSlide = null;
+                    if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                    var slick = $carousel.slick('getSlick');
+                    if (!slick || slick.unslicked || !slick.$slides) return;
+                    var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                    var controls = $carousel.siblings('.slider-controls')[0];
+                    var parent = controls && controls.offsetParent;
+                    var visualArea = visual && visual.querySelector('.visual-area');
+                    if (!visualArea || !controls || !parent || !controls.getClientRects().length) return;
+
+                    var picture = visualArea.querySelector('picture');
+                    var imageRect = picture && picture.getBoundingClientRect();
+                    if (!imageRect || imageRect.height < controls.offsetHeight + 14) imageRect = visualArea.getBoundingClientRect();
+                    if (!imageRect.height) return;
+
+                    // Measure from the positioned parent's bottom to the actual image edge.
+                    var parentBottom = parent.getBoundingClientRect().top + parent.clientTop + parent.clientHeight - parent.scrollTop;
+                    var marginBottom = parseFloat(getComputedStyle(controls).marginBottom) || 0;
+                    var bottom = (parentBottom - imageRect.bottom + 14 - marginBottom) + 'px';
+                    if (controls.style.bottom !== bottom) controls.style.bottom = bottom;
+                    if (slick.animating) updateSliderControlsBottom();
+                });
+            }
+            // KDP-123706 | 스크립트 추가 끝: ind-in 컨트롤 위치 보정.
+
+            // 2026-11-30 | 퍼블 추가 시작: 슬라이더 화살표(.slick-arrow) 위치 보정 로직 (Untitled-1.js 대비 추가됨)
+            var arrowFrame = null;
+            var arrowNextSlide = null;
+
+            function updateSliderArrowPosition(nextSlide) {
+                if (typeof nextSlide === 'number') arrowNextSlide = nextSlide;
+                if (arrowFrame !== null) return;
+                arrowFrame = requestAnimationFrame(function () {
+                    arrowFrame = null;
+                    var targetIndex = arrowNextSlide;
+                    arrowNextSlide = null;
+                    if (!$carousel.is('.slick-initialized')) return;
+                    var slick = $carousel.slick('getSlick');
+                    if (!slick || slick.unslicked || !slick.$slides) return;
+                    var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                    if (!visual) return;
+                    var visualArea = visual.querySelector('.visual-area');
+                    if (!visualArea || !visualArea.getClientRects().length) return;
+                    var visualAreaRect = visualArea.getBoundingClientRect();
+                    if (!visualAreaRect.height) return;
+                    var sliderEl = $carousel[0];
+                    var sliderRect = sliderEl.getBoundingClientRect();
+                    var arrowTop = (visualAreaRect.top - sliderRect.top) + (visualAreaRect.height / 2);
+                    arrowTop = Math.max(0, arrowTop);
+                    $carousel.find('.slick-arrow').each(function () {
+                        this.style.top = arrowTop + 'px';
+                        this.style.transform = 'translateY(-50%)';
+                    });
+                });
+            }
+            // 2026-11-30 | 퍼블 추가 끝: 슬라이더 화살표 위치 보정 로직
+
+            if (device.isApp == true) {
+                $carousel.on('init', function (event, slick) {
+                    try {
+                        if (stGbCd == 20 || stGbCd == 30) {
+                            window.secapp.setSecAppGnbTheme('BW');
+                        } else {
+                            window.secapp.setSecAppGnbTheme(slick.$slides[0].dataset.control);
+                        }
+                    } catch (err) {
+                    }
+                });
+            }
+
+            var ctarrow = true;
+            var ctindi = true;
+            if (device.val == 't' || device.val == 'p') {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("001" != "001") {
+                    ctarrow = false;
+                }
+            } else {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("002" != "001") {
+                    ctarrow = false;
+                }
+            }
+
+            function updateTabindex() {
+                $carousel.find(".slick-slide").each(function (index, item) {
+                    var $item = $(item);
+                    var $anchor = $item.find("a, button");
+
+                    if ($item.hasClass("slick-active")) {
+                        $anchor.attr("tabindex", "0").attr("aria-hidden", "false");
+                    } else {
+                        $anchor.attr("tabindex", "-1").attr("aria-hidden", "true");
+                    }
+                });
+            }
+
+            // KDP-123706 | 스크립트 수정 시작: Slick 이벤트 연결 (원본 init/afterChange 유지).
+            $carousel.on({
+                init: function (event, slick) {
+                    updateTabindex();
+                    // KDP-123706 | 스크립트 추가 시작: init 위치 갱신.
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                    // KDP-123706 | 스크립트 추가 끝: init 위치 갱신.
+                },
+                afterChange: function (event, slick, currentSlide) {
+                    updateTabindex();
+                    // KDP-123706 | 스크립트 추가 시작: afterChange 위치 갱신.
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                    // KDP-123706 | 스크립트 추가 끝: afterChange 위치 갱신.
+                },
+                // KDP-123706 | 스크립트 추가 시작: 전환 대상 선반영과 레이아웃/재초기화 갱신.
+                beforeChange: function (event, slick, currentSlide, nextSlide) {
+                    updateSliderControlsBottom(nextSlide);
+                    // 2026-11-30 | 퍼블 추가: 전환 대상 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition(nextSlide);
+                },
+                setPosition: function () {
+                    updateSliderControlsBottom();
+                    // 2026-11-30 | 퍼블 추가: setPosition 시 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition();
+                },
+                reInit: function () {
+                    updateSliderControlsBottom();
+                    // 2026-11-30 | 퍼블 추가: reInit 시 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition();
+                }
+                // KDP-123706 | 스크립트 추가 끝: Slick 보정 이벤트.
+            });
+            // KDP-123706 | 스크립트 수정 끝: Slick 이벤트 연결.
+
+            // KDP-123706 | 스크립트 추가 시작: 이 컴포넌트의 미디어 로드 캡처.
+            // 2026-11-30 | 퍼블 수정: 익명 함수로 래핑하여 화살표 위치 갱신 함수(updateSliderArrowPosition) 함께 호출하도록 변경 (Untitled-1.js 대비 수정됨)
+            if ($carousel.length) {
+                $carousel[0].addEventListener('load', function () {
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                }, true);
+                $carousel[0].addEventListener('loadedmetadata', function () {
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                }, true);
+            }
+            // KDP-123706 | 스크립트 추가 끝: 미디어 로드 캡처.
+
+            vodCompoSlide('#' + $carousel.attr('id'), 'type1', 3000, ctarrow, ctindi);
+
+            // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
+            // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
+            // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
+            // 영역: 현재 캐러셀 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
+            // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
+            // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
+            (function () {
+                var $slides = $carousel.find('.visual');
+                var slideCount = $slides.length;
+                if (!slideCount) return;
+
+                var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+
+                function equalizeBoxTitleHeights() {
+                    var isMobile = $(window).width() <= 800;
+                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                    var maxHeights = {};
+                    selectors.forEach(function(sel) { maxHeights[sel] = 0; });
+                    $carousel.find('.visual .box-title').each(function() {
+                        var $boxTitle = $(this);
+                        selectors.forEach(function(sel) {
+                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                $(this).css('min-height', '');
+                                var h = $(this).outerHeight();
+                                if (h > maxHeights[sel]) maxHeights[sel] = h;
+                            });
+                        });
+                    });
+                    $carousel.find('.visual .box-title').each(function() {
+                        var $boxTitle = $(this);
+                        selectors.forEach(function(sel) {
+                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                $(this).css('min-height', maxHeights[sel] + 'px');
+                            });
+                        });
+                    });
+                }
+                function hideEmptyBoxTitleElements() {
+                    var isMobile = $(window).width() <= 800;
+                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                    var slideCount = $carousel.find('.visual').length;
+                    if (!slideCount) return;
+                    selectors.forEach(function(sel) {
+                        var $elems = $carousel.find('.visual .box-title ' + sel);
+                        var hasTextCount = 0;
+                        $elems.not(excludeClass).not('.hidden').each(function() {
+                            if ($(this).text().trim() !== '') hasTextCount++;
+                        });
+                        if (hasTextCount === 0) {
+                            $elems.not('.hidden').addClass('hidden');
+                        }
+                    });
+                }
+                $carousel.on('init afterChange setPosition', function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                });
+                $(window).on('load resize', function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                });
+                (function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                })();
+            })();
+            // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+            // Equalize rendered disclaimers without changing the authored hidden state.
+            function equalizeDiscHeights() {
+                var $visibleDiscs = $();
+                $carousel.find('.visual .box-disc').each(function () {
+                    var box = this;
+                    var $discs = $(box).find('.disc');
+                    $discs.each(function () {
+                        this.style.height = '';
+                        this.toggleAttribute('data-disc-empty', this.textContent.trim() === '');
+                    });
+
+                    var $rendered = $discs.filter(function () {
+                        return getComputedStyle(this).display !== 'none';
+                    });
+                    box.toggleAttribute('data-disc-empty', !$rendered.length);
+                    if (getComputedStyle(box).display !== 'none') {
+                        $visibleDiscs = $visibleDiscs.add($rendered);
+                    }
+                });
+
+                var maxHeight = 0;
+                $visibleDiscs.each(function () {
+                    maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                });
+                if (maxHeight) $visibleDiscs.outerHeight(maxHeight);
+                updateSliderControlsBottom();
+            }
+
+            $carousel.on('init afterChange setPosition reInit', equalizeDiscHeights);
+            $(window).on('load resize', equalizeDiscHeights);
+            equalizeDiscHeights();
+
+            if ($carousel.hasClass('ind-in') && typeof ResizeObserver === 'function') {
+                var controlsResizeObserver = new ResizeObserver(function () {
+                    updateSliderControlsBottom();
+                });
+                $carousel.find('.visual:not(.slick-cloned), .visual-area picture').each(function () {
+                    controlsResizeObserver.observe(this);
+                });
+            }
+
+            // KDP-123706 | 스크립트 추가 시작: 기존 초기화 직후 위치 갱신.
+            updateSliderControlsBottom();
+            // 2026-11-30 | 퍼블 추가: 초기화 직후 화살표 위치 갱신 호출 추가
+            updateSliderArrowPosition();
+            // KDP-123706 | 스크립트 추가 끝: 기존 초기화 직후 위치 갱신.
+
+            $(window).resize(function () {
+                ctarrow = true;
+                ctindi = true;
+                if (device.val == 't' || device.val == 'p') {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("001" != "001") {
+                        ctarrow = false;
+                    }
+                } else {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("002" != "001") {
+                        ctarrow = false;
+                    }
+                }
+
+                if (ctindi) {
+                    $carousel.parent().find('.slider-controls').removeClass('hide');
+                } else {
+                    $carousel.parent().find('.slider-controls').addClass('hide');
+                }
+
+                // KDP-123706 | 스크립트 추가 시작: 기존 resize 처리 후 위치 갱신.
+                updateSliderControlsBottom();
+                // 2026-11-30 | 퍼블 추가: resize 시 화살표 위치 갱신 호출 추가
+                updateSliderArrowPosition();
+                // KDP-123706 | 스크립트 추가 끝: resize 위치 갱신.
+            });
+
+            $(function () {
+                $carousel.on({
+                    afterChange: function (event, slick, currentSlide) {
+                        var videoWrap = $(slick.$slides[currentSlide])[0];
+
+                        if (navigator.userAgent.indexOf('SECAPP') > -1 || navigator.userAgent.indexOf('SECTEST') > -1) {
+                            try {
+                                if (stGbCd == 20 || stGbCd == 30) {
+                                    window.secapp.setSecAppGnbTheme('BW');
+                                } else {
+                                    window.secapp.setSecAppGnbTheme(videoWrap.dataset.control);
+                                }
+                            } catch (err) {
+                            }
+                        }
+                    }
+                });
+
+                //Cliackable KV 랜딩영역 수정 및 태깅 적용
+                $carousel.find(".component-text button").on("click", function () {
+                    $(this).closest(".clickable_dual>.component-text-inner").removeAttr('onclick');
+                    $(this).closest(".component-text").removeAttr('onclick');
+                });
+
+                //웹 접근성 수정으로 인하여 추가함.-LDS
+                $carousel.find(".slider-controls .slick-dots li").each(function (item) {
+                    if ($(this).find("span").is(":empty")) {
+                        $(this).find("span").addClass("blind").text((item + 1) + "번째 슬라이드");
+                    }
+                });
+            });
+
+            // 좌우 패딩 없애기
+            /*
+            var $vodSlider = $('.slider-carousel-visual.slick-initialized');
+            if ($vodSlider.length) {
+                $vodSlider.slick('slickSetOption', 'centerPadding', 0, true);
+            }
+            */
+        })($('#slideCarousel5262744'));
+    </script>
 </div>
 <!-- e : New Carousel Container -->
 
@@ -968,6 +1676,360 @@
 	</div>
 	<!-- e : component-contents -->
 
+    <script>
+        (function ($carousel) {
+            // KDP-123706 | 스크립트 추가 시작: ind-in 컨트롤 위치 보정 (컴포넌트별 적용, ind-out은 건너뜀).
+            var controlsFrame = null;
+            var controlsNextSlide = null;
+
+            function updateSliderControlsBottom(nextSlide) {
+                if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                if (typeof nextSlide === 'number') controlsNextSlide = nextSlide;
+                if (controlsFrame !== null) return;
+                controlsFrame = requestAnimationFrame(function () {
+                    controlsFrame = null;
+                    var targetIndex = controlsNextSlide;
+                    controlsNextSlide = null;
+                    if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                    var slick = $carousel.slick('getSlick');
+                    if (!slick || slick.unslicked || !slick.$slides) return;
+                    var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                    var controls = $carousel.siblings('.slider-controls')[0];
+                    var parent = controls && controls.offsetParent;
+                    var visualArea = visual && visual.querySelector('.visual-area');
+                    if (!visualArea || !controls || !parent || !controls.getClientRects().length) return;
+
+                    var picture = visualArea.querySelector('picture');
+                    var imageRect = picture && picture.getBoundingClientRect();
+                    if (!imageRect || imageRect.height < controls.offsetHeight + 14) imageRect = visualArea.getBoundingClientRect();
+                    if (!imageRect.height) return;
+
+                    // Measure from the positioned parent's bottom to the actual image edge.
+                    var parentBottom = parent.getBoundingClientRect().top + parent.clientTop + parent.clientHeight - parent.scrollTop;
+                    var marginBottom = parseFloat(getComputedStyle(controls).marginBottom) || 0;
+                    var bottom = (parentBottom - imageRect.bottom + 14 - marginBottom) + 'px';
+                    if (controls.style.bottom !== bottom) controls.style.bottom = bottom;
+                    if (slick.animating) updateSliderControlsBottom();
+                });
+            }
+            // KDP-123706 | 스크립트 추가 끝: ind-in 컨트롤 위치 보정.
+
+            // 2026-11-30 | 퍼블 추가 시작: 슬라이더 화살표(.slick-arrow) 위치 보정 로직 (Untitled-1.js 대비 추가됨)
+            var arrowFrame = null;
+            var arrowNextSlide = null;
+
+            function updateSliderArrowPosition(nextSlide) {
+                if (typeof nextSlide === 'number') arrowNextSlide = nextSlide;
+                if (arrowFrame !== null) return;
+                arrowFrame = requestAnimationFrame(function () {
+                    arrowFrame = null;
+                    var targetIndex = arrowNextSlide;
+                    arrowNextSlide = null;
+                    if (!$carousel.is('.slick-initialized')) return;
+                    var slick = $carousel.slick('getSlick');
+                    if (!slick || slick.unslicked || !slick.$slides) return;
+                    var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                    if (!visual) return;
+                    var visualArea = visual.querySelector('.visual-area');
+                    if (!visualArea || !visualArea.getClientRects().length) return;
+                    var visualAreaRect = visualArea.getBoundingClientRect();
+                    if (!visualAreaRect.height) return;
+                    var sliderEl = $carousel[0];
+                    var sliderRect = sliderEl.getBoundingClientRect();
+                    var arrowTop = (visualAreaRect.top - sliderRect.top) + (visualAreaRect.height / 2);
+                    arrowTop = Math.max(0, arrowTop);
+                    $carousel.find('.slick-arrow').each(function () {
+                        this.style.top = arrowTop + 'px';
+                        this.style.transform = 'translateY(-50%)';
+                    });
+                });
+            }
+            // 2026-11-30 | 퍼블 추가 끝: 슬라이더 화살표 위치 보정 로직
+
+            if (device.isApp == true) {
+                $carousel.on('init', function (event, slick) {
+                    try {
+                        if (stGbCd == 20 || stGbCd == 30) {
+                            window.secapp.setSecAppGnbTheme('BW');
+                        } else {
+                            window.secapp.setSecAppGnbTheme(slick.$slides[0].dataset.control);
+                        }
+                    } catch (err) {
+                    }
+                });
+            }
+
+            var ctarrow = true;
+            var ctindi = true;
+            if (device.val == 't' || device.val == 'p') {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("001" != "001") {
+                    ctarrow = false;
+                }
+            } else {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("002" != "001") {
+                    ctarrow = false;
+                }
+            }
+
+            function updateTabindex() {
+                $carousel.find(".slick-slide").each(function (index, item) {
+                    var $item = $(item);
+                    var $anchor = $item.find("a, button");
+
+                    if ($item.hasClass("slick-active")) {
+                        $anchor.attr("tabindex", "0").attr("aria-hidden", "false");
+                    } else {
+                        $anchor.attr("tabindex", "-1").attr("aria-hidden", "true");
+                    }
+                });
+            }
+
+            // KDP-123706 | 스크립트 수정 시작: Slick 이벤트 연결 (원본 init/afterChange 유지).
+            $carousel.on({
+                init: function (event, slick) {
+                    updateTabindex();
+                    // KDP-123706 | 스크립트 추가 시작: init 위치 갱신.
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                    // KDP-123706 | 스크립트 추가 끝: init 위치 갱신.
+                },
+                afterChange: function (event, slick, currentSlide) {
+                    updateTabindex();
+                    // KDP-123706 | 스크립트 추가 시작: afterChange 위치 갱신.
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                    // KDP-123706 | 스크립트 추가 끝: afterChange 위치 갱신.
+                },
+                // KDP-123706 | 스크립트 추가 시작: 전환 대상 선반영과 레이아웃/재초기화 갱신.
+                beforeChange: function (event, slick, currentSlide, nextSlide) {
+                    updateSliderControlsBottom(nextSlide);
+                    // 2026-11-30 | 퍼블 추가: 전환 대상 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition(nextSlide);
+                },
+                setPosition: function () {
+                    updateSliderControlsBottom();
+                    // 2026-11-30 | 퍼블 추가: setPosition 시 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition();
+                },
+                reInit: function () {
+                    updateSliderControlsBottom();
+                    // 2026-11-30 | 퍼블 추가: reInit 시 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition();
+                }
+                // KDP-123706 | 스크립트 추가 끝: Slick 보정 이벤트.
+            });
+            // KDP-123706 | 스크립트 수정 끝: Slick 이벤트 연결.
+
+            // KDP-123706 | 스크립트 추가 시작: 이 컴포넌트의 미디어 로드 캡처.
+            // 2026-11-30 | 퍼블 수정: 익명 함수로 래핑하여 화살표 위치 갱신 함수(updateSliderArrowPosition) 함께 호출하도록 변경 (Untitled-1.js 대비 수정됨)
+            if ($carousel.length) {
+                $carousel[0].addEventListener('load', function () {
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                }, true);
+                $carousel[0].addEventListener('loadedmetadata', function () {
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                }, true);
+            }
+            // KDP-123706 | 스크립트 추가 끝: 미디어 로드 캡처.
+
+            vodCompoSlide('#' + $carousel.attr('id'), 'type1', 3000, ctarrow, ctindi);
+
+            // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
+            // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
+            // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
+            // 영역: 현재 캐러셀 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
+            // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
+            // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
+            (function () {
+                var $slides = $carousel.find('.visual');
+                var slideCount = $slides.length;
+                if (!slideCount) return;
+
+                var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+
+                function equalizeBoxTitleHeights() {
+                    var isMobile = $(window).width() <= 800;
+                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                    var maxHeights = {};
+                    selectors.forEach(function(sel) { maxHeights[sel] = 0; });
+                    $carousel.find('.visual .box-title').each(function() {
+                        var $boxTitle = $(this);
+                        selectors.forEach(function(sel) {
+                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                $(this).css('min-height', '');
+                                var h = $(this).outerHeight();
+                                if (h > maxHeights[sel]) maxHeights[sel] = h;
+                            });
+                        });
+                    });
+                    $carousel.find('.visual .box-title').each(function() {
+                        var $boxTitle = $(this);
+                        selectors.forEach(function(sel) {
+                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                $(this).css('min-height', maxHeights[sel] + 'px');
+                            });
+                        });
+                    });
+                }
+                function hideEmptyBoxTitleElements() {
+                    var isMobile = $(window).width() <= 800;
+                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                    var slideCount = $carousel.find('.visual').length;
+                    if (!slideCount) return;
+                    selectors.forEach(function(sel) {
+                        var $elems = $carousel.find('.visual .box-title ' + sel);
+                        var hasTextCount = 0;
+                        $elems.not(excludeClass).not('.hidden').each(function() {
+                            if ($(this).text().trim() !== '') hasTextCount++;
+                        });
+                        if (hasTextCount === 0) {
+                            $elems.not('.hidden').addClass('hidden');
+                        }
+                    });
+                }
+                $carousel.on('init afterChange setPosition', function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                });
+                $(window).on('load resize', function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                });
+                (function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                })();
+            })();
+            // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+            // Equalize rendered disclaimers without changing the authored hidden state.
+            function equalizeDiscHeights() {
+                var $visibleDiscs = $();
+                $carousel.find('.visual .box-disc').each(function () {
+                    var box = this;
+                    var $discs = $(box).find('.disc');
+                    $discs.each(function () {
+                        this.style.height = '';
+                        this.toggleAttribute('data-disc-empty', this.textContent.trim() === '');
+                    });
+
+                    var $rendered = $discs.filter(function () {
+                        return getComputedStyle(this).display !== 'none';
+                    });
+                    box.toggleAttribute('data-disc-empty', !$rendered.length);
+                    if (getComputedStyle(box).display !== 'none') {
+                        $visibleDiscs = $visibleDiscs.add($rendered);
+                    }
+                });
+
+                var maxHeight = 0;
+                $visibleDiscs.each(function () {
+                    maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                });
+                if (maxHeight) $visibleDiscs.outerHeight(maxHeight);
+                updateSliderControlsBottom();
+            }
+
+            $carousel.on('init afterChange setPosition reInit', equalizeDiscHeights);
+            $(window).on('load resize', equalizeDiscHeights);
+            equalizeDiscHeights();
+
+            if ($carousel.hasClass('ind-in') && typeof ResizeObserver === 'function') {
+                var controlsResizeObserver = new ResizeObserver(function () {
+                    updateSliderControlsBottom();
+                });
+                $carousel.find('.visual:not(.slick-cloned), .visual-area picture').each(function () {
+                    controlsResizeObserver.observe(this);
+                });
+            }
+
+            // KDP-123706 | 스크립트 추가 시작: 기존 초기화 직후 위치 갱신.
+            updateSliderControlsBottom();
+            // 2026-11-30 | 퍼블 추가: 초기화 직후 화살표 위치 갱신 호출 추가
+            updateSliderArrowPosition();
+            // KDP-123706 | 스크립트 추가 끝: 기존 초기화 직후 위치 갱신.
+
+            $(window).resize(function () {
+                ctarrow = true;
+                ctindi = true;
+                if (device.val == 't' || device.val == 'p') {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("001" != "001") {
+                        ctarrow = false;
+                    }
+                } else {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("002" != "001") {
+                        ctarrow = false;
+                    }
+                }
+
+                if (ctindi) {
+                    $carousel.parent().find('.slider-controls').removeClass('hide');
+                } else {
+                    $carousel.parent().find('.slider-controls').addClass('hide');
+                }
+
+                // KDP-123706 | 스크립트 추가 시작: 기존 resize 처리 후 위치 갱신.
+                updateSliderControlsBottom();
+                // 2026-11-30 | 퍼블 추가: resize 시 화살표 위치 갱신 호출 추가
+                updateSliderArrowPosition();
+                // KDP-123706 | 스크립트 추가 끝: resize 위치 갱신.
+            });
+
+            $(function () {
+                $carousel.on({
+                    afterChange: function (event, slick, currentSlide) {
+                        var videoWrap = $(slick.$slides[currentSlide])[0];
+
+                        if (navigator.userAgent.indexOf('SECAPP') > -1 || navigator.userAgent.indexOf('SECTEST') > -1) {
+                            try {
+                                if (stGbCd == 20 || stGbCd == 30) {
+                                    window.secapp.setSecAppGnbTheme('BW');
+                                } else {
+                                    window.secapp.setSecAppGnbTheme(videoWrap.dataset.control);
+                                }
+                            } catch (err) {
+                            }
+                        }
+                    }
+                });
+
+                //Cliackable KV 랜딩영역 수정 및 태깅 적용
+                $carousel.find(".component-text button").on("click", function () {
+                    $(this).closest(".clickable_dual>.component-text-inner").removeAttr('onclick');
+                    $(this).closest(".component-text").removeAttr('onclick');
+                });
+
+                //웹 접근성 수정으로 인하여 추가함.-LDS
+                $carousel.find(".slider-controls .slick-dots li").each(function (item) {
+                    if ($(this).find("span").is(":empty")) {
+                        $(this).find("span").addClass("blind").text((item + 1) + "번째 슬라이드");
+                    }
+                });
+            });
+
+            // 좌우 패딩 없애기
+            /*
+            var $vodSlider = $('.slider-carousel-visual.slick-initialized');
+            if ($vodSlider.length) {
+                $vodSlider.slick('slickSetOption', 'centerPadding', 0, true);
+            }
+            */
+        })($('#slideCarousel5262747'));
+    </script>
 </div>
 <!-- e : New Carousel Container -->
 
@@ -1166,6 +2228,360 @@
 	</div>
 	<!-- e : component-contents -->
 
+    <script>
+        (function ($carousel) {
+            // KDP-123706 | 스크립트 추가 시작: ind-in 컨트롤 위치 보정 (컴포넌트별 적용, ind-out은 건너뜀).
+            var controlsFrame = null;
+            var controlsNextSlide = null;
+
+            function updateSliderControlsBottom(nextSlide) {
+                if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                if (typeof nextSlide === 'number') controlsNextSlide = nextSlide;
+                if (controlsFrame !== null) return;
+                controlsFrame = requestAnimationFrame(function () {
+                    controlsFrame = null;
+                    var targetIndex = controlsNextSlide;
+                    controlsNextSlide = null;
+                    if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                    var slick = $carousel.slick('getSlick');
+                    if (!slick || slick.unslicked || !slick.$slides) return;
+                    var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                    var controls = $carousel.siblings('.slider-controls')[0];
+                    var parent = controls && controls.offsetParent;
+                    var visualArea = visual && visual.querySelector('.visual-area');
+                    if (!visualArea || !controls || !parent || !controls.getClientRects().length) return;
+
+                    var picture = visualArea.querySelector('picture');
+                    var imageRect = picture && picture.getBoundingClientRect();
+                    if (!imageRect || imageRect.height < controls.offsetHeight + 14) imageRect = visualArea.getBoundingClientRect();
+                    if (!imageRect.height) return;
+
+                    // Measure from the positioned parent's bottom to the actual image edge.
+                    var parentBottom = parent.getBoundingClientRect().top + parent.clientTop + parent.clientHeight - parent.scrollTop;
+                    var marginBottom = parseFloat(getComputedStyle(controls).marginBottom) || 0;
+                    var bottom = (parentBottom - imageRect.bottom + 14 - marginBottom) + 'px';
+                    if (controls.style.bottom !== bottom) controls.style.bottom = bottom;
+                    if (slick.animating) updateSliderControlsBottom();
+                });
+            }
+            // KDP-123706 | 스크립트 추가 끝: ind-in 컨트롤 위치 보정.
+
+            // 2026-11-30 | 퍼블 추가 시작: 슬라이더 화살표(.slick-arrow) 위치 보정 로직 (Untitled-1.js 대비 추가됨)
+            var arrowFrame = null;
+            var arrowNextSlide = null;
+
+            function updateSliderArrowPosition(nextSlide) {
+                if (typeof nextSlide === 'number') arrowNextSlide = nextSlide;
+                if (arrowFrame !== null) return;
+                arrowFrame = requestAnimationFrame(function () {
+                    arrowFrame = null;
+                    var targetIndex = arrowNextSlide;
+                    arrowNextSlide = null;
+                    if (!$carousel.is('.slick-initialized')) return;
+                    var slick = $carousel.slick('getSlick');
+                    if (!slick || slick.unslicked || !slick.$slides) return;
+                    var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                    if (!visual) return;
+                    var visualArea = visual.querySelector('.visual-area');
+                    if (!visualArea || !visualArea.getClientRects().length) return;
+                    var visualAreaRect = visualArea.getBoundingClientRect();
+                    if (!visualAreaRect.height) return;
+                    var sliderEl = $carousel[0];
+                    var sliderRect = sliderEl.getBoundingClientRect();
+                    var arrowTop = (visualAreaRect.top - sliderRect.top) + (visualAreaRect.height / 2);
+                    arrowTop = Math.max(0, arrowTop);
+                    $carousel.find('.slick-arrow').each(function () {
+                        this.style.top = arrowTop + 'px';
+                        this.style.transform = 'translateY(-50%)';
+                    });
+                });
+            }
+            // 2026-11-30 | 퍼블 추가 끝: 슬라이더 화살표 위치 보정 로직
+
+            if (device.isApp == true) {
+                $carousel.on('init', function (event, slick) {
+                    try {
+                        if (stGbCd == 20 || stGbCd == 30) {
+                            window.secapp.setSecAppGnbTheme('BW');
+                        } else {
+                            window.secapp.setSecAppGnbTheme(slick.$slides[0].dataset.control);
+                        }
+                    } catch (err) {
+                    }
+                });
+            }
+
+            var ctarrow = true;
+            var ctindi = true;
+            if (device.val == 't' || device.val == 'p') {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("001" != "001") {
+                    ctarrow = false;
+                }
+            } else {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("002" != "001") {
+                    ctarrow = false;
+                }
+            }
+
+            function updateTabindex() {
+                $carousel.find(".slick-slide").each(function (index, item) {
+                    var $item = $(item);
+                    var $anchor = $item.find("a, button");
+
+                    if ($item.hasClass("slick-active")) {
+                        $anchor.attr("tabindex", "0").attr("aria-hidden", "false");
+                    } else {
+                        $anchor.attr("tabindex", "-1").attr("aria-hidden", "true");
+                    }
+                });
+            }
+
+            // KDP-123706 | 스크립트 수정 시작: Slick 이벤트 연결 (원본 init/afterChange 유지).
+            $carousel.on({
+                init: function (event, slick) {
+                    updateTabindex();
+                    // KDP-123706 | 스크립트 추가 시작: init 위치 갱신.
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                    // KDP-123706 | 스크립트 추가 끝: init 위치 갱신.
+                },
+                afterChange: function (event, slick, currentSlide) {
+                    updateTabindex();
+                    // KDP-123706 | 스크립트 추가 시작: afterChange 위치 갱신.
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                    // KDP-123706 | 스크립트 추가 끝: afterChange 위치 갱신.
+                },
+                // KDP-123706 | 스크립트 추가 시작: 전환 대상 선반영과 레이아웃/재초기화 갱신.
+                beforeChange: function (event, slick, currentSlide, nextSlide) {
+                    updateSliderControlsBottom(nextSlide);
+                    // 2026-11-30 | 퍼블 추가: 전환 대상 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition(nextSlide);
+                },
+                setPosition: function () {
+                    updateSliderControlsBottom();
+                    // 2026-11-30 | 퍼블 추가: setPosition 시 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition();
+                },
+                reInit: function () {
+                    updateSliderControlsBottom();
+                    // 2026-11-30 | 퍼블 추가: reInit 시 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition();
+                }
+                // KDP-123706 | 스크립트 추가 끝: Slick 보정 이벤트.
+            });
+            // KDP-123706 | 스크립트 수정 끝: Slick 이벤트 연결.
+
+            // KDP-123706 | 스크립트 추가 시작: 이 컴포넌트의 미디어 로드 캡처.
+            // 2026-11-30 | 퍼블 수정: 익명 함수로 래핑하여 화살표 위치 갱신 함수(updateSliderArrowPosition) 함께 호출하도록 변경 (Untitled-1.js 대비 수정됨)
+            if ($carousel.length) {
+                $carousel[0].addEventListener('load', function () {
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                }, true);
+                $carousel[0].addEventListener('loadedmetadata', function () {
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                }, true);
+            }
+            // KDP-123706 | 스크립트 추가 끝: 미디어 로드 캡처.
+
+            vodCompoSlide('#' + $carousel.attr('id'), 'type1', 3000, ctarrow, ctindi);
+
+            // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
+            // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
+            // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
+            // 영역: 현재 캐러셀 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
+            // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
+            // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
+            (function () {
+                var $slides = $carousel.find('.visual');
+                var slideCount = $slides.length;
+                if (!slideCount) return;
+
+                var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+
+                function equalizeBoxTitleHeights() {
+                    var isMobile = $(window).width() <= 800;
+                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                    var maxHeights = {};
+                    selectors.forEach(function(sel) { maxHeights[sel] = 0; });
+                    $carousel.find('.visual .box-title').each(function() {
+                        var $boxTitle = $(this);
+                        selectors.forEach(function(sel) {
+                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                $(this).css('min-height', '');
+                                var h = $(this).outerHeight();
+                                if (h > maxHeights[sel]) maxHeights[sel] = h;
+                            });
+                        });
+                    });
+                    $carousel.find('.visual .box-title').each(function() {
+                        var $boxTitle = $(this);
+                        selectors.forEach(function(sel) {
+                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                $(this).css('min-height', maxHeights[sel] + 'px');
+                            });
+                        });
+                    });
+                }
+                function hideEmptyBoxTitleElements() {
+                    var isMobile = $(window).width() <= 800;
+                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                    var slideCount = $carousel.find('.visual').length;
+                    if (!slideCount) return;
+                    selectors.forEach(function(sel) {
+                        var $elems = $carousel.find('.visual .box-title ' + sel);
+                        var hasTextCount = 0;
+                        $elems.not(excludeClass).not('.hidden').each(function() {
+                            if ($(this).text().trim() !== '') hasTextCount++;
+                        });
+                        if (hasTextCount === 0) {
+                            $elems.not('.hidden').addClass('hidden');
+                        }
+                    });
+                }
+                $carousel.on('init afterChange setPosition', function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                });
+                $(window).on('load resize', function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                });
+                (function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                })();
+            })();
+            // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+            // Equalize rendered disclaimers without changing the authored hidden state.
+            function equalizeDiscHeights() {
+                var $visibleDiscs = $();
+                $carousel.find('.visual .box-disc').each(function () {
+                    var box = this;
+                    var $discs = $(box).find('.disc');
+                    $discs.each(function () {
+                        this.style.height = '';
+                        this.toggleAttribute('data-disc-empty', this.textContent.trim() === '');
+                    });
+
+                    var $rendered = $discs.filter(function () {
+                        return getComputedStyle(this).display !== 'none';
+                    });
+                    box.toggleAttribute('data-disc-empty', !$rendered.length);
+                    if (getComputedStyle(box).display !== 'none') {
+                        $visibleDiscs = $visibleDiscs.add($rendered);
+                    }
+                });
+
+                var maxHeight = 0;
+                $visibleDiscs.each(function () {
+                    maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                });
+                if (maxHeight) $visibleDiscs.outerHeight(maxHeight);
+                updateSliderControlsBottom();
+            }
+
+            $carousel.on('init afterChange setPosition reInit', equalizeDiscHeights);
+            $(window).on('load resize', equalizeDiscHeights);
+            equalizeDiscHeights();
+
+            if ($carousel.hasClass('ind-in') && typeof ResizeObserver === 'function') {
+                var controlsResizeObserver = new ResizeObserver(function () {
+                    updateSliderControlsBottom();
+                });
+                $carousel.find('.visual:not(.slick-cloned), .visual-area picture').each(function () {
+                    controlsResizeObserver.observe(this);
+                });
+            }
+
+            // KDP-123706 | 스크립트 추가 시작: 기존 초기화 직후 위치 갱신.
+            updateSliderControlsBottom();
+            // 2026-11-30 | 퍼블 추가: 초기화 직후 화살표 위치 갱신 호출 추가
+            updateSliderArrowPosition();
+            // KDP-123706 | 스크립트 추가 끝: 기존 초기화 직후 위치 갱신.
+
+            $(window).resize(function () {
+                ctarrow = true;
+                ctindi = true;
+                if (device.val == 't' || device.val == 'p') {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("001" != "001") {
+                        ctarrow = false;
+                    }
+                } else {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("002" != "001") {
+                        ctarrow = false;
+                    }
+                }
+
+                if (ctindi) {
+                    $carousel.parent().find('.slider-controls').removeClass('hide');
+                } else {
+                    $carousel.parent().find('.slider-controls').addClass('hide');
+                }
+
+                // KDP-123706 | 스크립트 추가 시작: 기존 resize 처리 후 위치 갱신.
+                updateSliderControlsBottom();
+                // 2026-11-30 | 퍼블 추가: resize 시 화살표 위치 갱신 호출 추가
+                updateSliderArrowPosition();
+                // KDP-123706 | 스크립트 추가 끝: resize 위치 갱신.
+            });
+
+            $(function () {
+                $carousel.on({
+                    afterChange: function (event, slick, currentSlide) {
+                        var videoWrap = $(slick.$slides[currentSlide])[0];
+
+                        if (navigator.userAgent.indexOf('SECAPP') > -1 || navigator.userAgent.indexOf('SECTEST') > -1) {
+                            try {
+                                if (stGbCd == 20 || stGbCd == 30) {
+                                    window.secapp.setSecAppGnbTheme('BW');
+                                } else {
+                                    window.secapp.setSecAppGnbTheme(videoWrap.dataset.control);
+                                }
+                            } catch (err) {
+                            }
+                        }
+                    }
+                });
+
+                //Cliackable KV 랜딩영역 수정 및 태깅 적용
+                $carousel.find(".component-text button").on("click", function () {
+                    $(this).closest(".clickable_dual>.component-text-inner").removeAttr('onclick');
+                    $(this).closest(".component-text").removeAttr('onclick');
+                });
+
+                //웹 접근성 수정으로 인하여 추가함.-LDS
+                $carousel.find(".slider-controls .slick-dots li").each(function (item) {
+                    if ($(this).find("span").is(":empty")) {
+                        $(this).find("span").addClass("blind").text((item + 1) + "번째 슬라이드");
+                    }
+                });
+            });
+
+            // 좌우 패딩 없애기
+            /*
+            var $vodSlider = $('.slider-carousel-visual.slick-initialized');
+            if ($vodSlider.length) {
+                $vodSlider.slick('slickSetOption', 'centerPadding', 0, true);
+            }
+            */
+        })($('#slideCarousel5262748'));
+    </script>
 </div>
 <!-- e : New Carousel Container -->
 
@@ -1364,6 +2780,360 @@
 	</div>
 	<!-- e : component-contents -->
 
+    <script>
+        (function ($carousel) {
+            // KDP-123706 | 스크립트 추가 시작: ind-in 컨트롤 위치 보정 (컴포넌트별 적용, ind-out은 건너뜀).
+            var controlsFrame = null;
+            var controlsNextSlide = null;
+
+            function updateSliderControlsBottom(nextSlide) {
+                if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                if (typeof nextSlide === 'number') controlsNextSlide = nextSlide;
+                if (controlsFrame !== null) return;
+                controlsFrame = requestAnimationFrame(function () {
+                    controlsFrame = null;
+                    var targetIndex = controlsNextSlide;
+                    controlsNextSlide = null;
+                    if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                    var slick = $carousel.slick('getSlick');
+                    if (!slick || slick.unslicked || !slick.$slides) return;
+                    var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                    var controls = $carousel.siblings('.slider-controls')[0];
+                    var parent = controls && controls.offsetParent;
+                    var visualArea = visual && visual.querySelector('.visual-area');
+                    if (!visualArea || !controls || !parent || !controls.getClientRects().length) return;
+
+                    var picture = visualArea.querySelector('picture');
+                    var imageRect = picture && picture.getBoundingClientRect();
+                    if (!imageRect || imageRect.height < controls.offsetHeight + 14) imageRect = visualArea.getBoundingClientRect();
+                    if (!imageRect.height) return;
+
+                    // Measure from the positioned parent's bottom to the actual image edge.
+                    var parentBottom = parent.getBoundingClientRect().top + parent.clientTop + parent.clientHeight - parent.scrollTop;
+                    var marginBottom = parseFloat(getComputedStyle(controls).marginBottom) || 0;
+                    var bottom = (parentBottom - imageRect.bottom + 14 - marginBottom) + 'px';
+                    if (controls.style.bottom !== bottom) controls.style.bottom = bottom;
+                    if (slick.animating) updateSliderControlsBottom();
+                });
+            }
+            // KDP-123706 | 스크립트 추가 끝: ind-in 컨트롤 위치 보정.
+
+            // 2026-11-30 | 퍼블 추가 시작: 슬라이더 화살표(.slick-arrow) 위치 보정 로직 (Untitled-1.js 대비 추가됨)
+            var arrowFrame = null;
+            var arrowNextSlide = null;
+
+            function updateSliderArrowPosition(nextSlide) {
+                if (typeof nextSlide === 'number') arrowNextSlide = nextSlide;
+                if (arrowFrame !== null) return;
+                arrowFrame = requestAnimationFrame(function () {
+                    arrowFrame = null;
+                    var targetIndex = arrowNextSlide;
+                    arrowNextSlide = null;
+                    if (!$carousel.is('.slick-initialized')) return;
+                    var slick = $carousel.slick('getSlick');
+                    if (!slick || slick.unslicked || !slick.$slides) return;
+                    var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                    if (!visual) return;
+                    var visualArea = visual.querySelector('.visual-area');
+                    if (!visualArea || !visualArea.getClientRects().length) return;
+                    var visualAreaRect = visualArea.getBoundingClientRect();
+                    if (!visualAreaRect.height) return;
+                    var sliderEl = $carousel[0];
+                    var sliderRect = sliderEl.getBoundingClientRect();
+                    var arrowTop = (visualAreaRect.top - sliderRect.top) + (visualAreaRect.height / 2);
+                    arrowTop = Math.max(0, arrowTop);
+                    $carousel.find('.slick-arrow').each(function () {
+                        this.style.top = arrowTop + 'px';
+                        this.style.transform = 'translateY(-50%)';
+                    });
+                });
+            }
+            // 2026-11-30 | 퍼블 추가 끝: 슬라이더 화살표 위치 보정 로직
+
+            if (device.isApp == true) {
+                $carousel.on('init', function (event, slick) {
+                    try {
+                        if (stGbCd == 20 || stGbCd == 30) {
+                            window.secapp.setSecAppGnbTheme('BW');
+                        } else {
+                            window.secapp.setSecAppGnbTheme(slick.$slides[0].dataset.control);
+                        }
+                    } catch (err) {
+                    }
+                });
+            }
+
+            var ctarrow = true;
+            var ctindi = true;
+            if (device.val == 't' || device.val == 'p') {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("001" != "001") {
+                    ctarrow = false;
+                }
+            } else {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("002" != "001") {
+                    ctarrow = false;
+                }
+            }
+
+            function updateTabindex() {
+                $carousel.find(".slick-slide").each(function (index, item) {
+                    var $item = $(item);
+                    var $anchor = $item.find("a, button");
+
+                    if ($item.hasClass("slick-active")) {
+                        $anchor.attr("tabindex", "0").attr("aria-hidden", "false");
+                    } else {
+                        $anchor.attr("tabindex", "-1").attr("aria-hidden", "true");
+                    }
+                });
+            }
+
+            // KDP-123706 | 스크립트 수정 시작: Slick 이벤트 연결 (원본 init/afterChange 유지).
+            $carousel.on({
+                init: function (event, slick) {
+                    updateTabindex();
+                    // KDP-123706 | 스크립트 추가 시작: init 위치 갱신.
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                    // KDP-123706 | 스크립트 추가 끝: init 위치 갱신.
+                },
+                afterChange: function (event, slick, currentSlide) {
+                    updateTabindex();
+                    // KDP-123706 | 스크립트 추가 시작: afterChange 위치 갱신.
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                    // KDP-123706 | 스크립트 추가 끝: afterChange 위치 갱신.
+                },
+                // KDP-123706 | 스크립트 추가 시작: 전환 대상 선반영과 레이아웃/재초기화 갱신.
+                beforeChange: function (event, slick, currentSlide, nextSlide) {
+                    updateSliderControlsBottom(nextSlide);
+                    // 2026-11-30 | 퍼블 추가: 전환 대상 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition(nextSlide);
+                },
+                setPosition: function () {
+                    updateSliderControlsBottom();
+                    // 2026-11-30 | 퍼블 추가: setPosition 시 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition();
+                },
+                reInit: function () {
+                    updateSliderControlsBottom();
+                    // 2026-11-30 | 퍼블 추가: reInit 시 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition();
+                }
+                // KDP-123706 | 스크립트 추가 끝: Slick 보정 이벤트.
+            });
+            // KDP-123706 | 스크립트 수정 끝: Slick 이벤트 연결.
+
+            // KDP-123706 | 스크립트 추가 시작: 이 컴포넌트의 미디어 로드 캡처.
+            // 2026-11-30 | 퍼블 수정: 익명 함수로 래핑하여 화살표 위치 갱신 함수(updateSliderArrowPosition) 함께 호출하도록 변경 (Untitled-1.js 대비 수정됨)
+            if ($carousel.length) {
+                $carousel[0].addEventListener('load', function () {
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                }, true);
+                $carousel[0].addEventListener('loadedmetadata', function () {
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                }, true);
+            }
+            // KDP-123706 | 스크립트 추가 끝: 미디어 로드 캡처.
+
+            vodCompoSlide('#' + $carousel.attr('id'), 'type1', 3000, ctarrow, ctindi);
+
+            // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
+            // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
+            // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
+            // 영역: 현재 캐러셀 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
+            // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
+            // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
+            (function () {
+                var $slides = $carousel.find('.visual');
+                var slideCount = $slides.length;
+                if (!slideCount) return;
+
+                var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+
+                function equalizeBoxTitleHeights() {
+                    var isMobile = $(window).width() <= 800;
+                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                    var maxHeights = {};
+                    selectors.forEach(function(sel) { maxHeights[sel] = 0; });
+                    $carousel.find('.visual .box-title').each(function() {
+                        var $boxTitle = $(this);
+                        selectors.forEach(function(sel) {
+                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                $(this).css('min-height', '');
+                                var h = $(this).outerHeight();
+                                if (h > maxHeights[sel]) maxHeights[sel] = h;
+                            });
+                        });
+                    });
+                    $carousel.find('.visual .box-title').each(function() {
+                        var $boxTitle = $(this);
+                        selectors.forEach(function(sel) {
+                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                $(this).css('min-height', maxHeights[sel] + 'px');
+                            });
+                        });
+                    });
+                }
+                function hideEmptyBoxTitleElements() {
+                    var isMobile = $(window).width() <= 800;
+                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                    var slideCount = $carousel.find('.visual').length;
+                    if (!slideCount) return;
+                    selectors.forEach(function(sel) {
+                        var $elems = $carousel.find('.visual .box-title ' + sel);
+                        var hasTextCount = 0;
+                        $elems.not(excludeClass).not('.hidden').each(function() {
+                            if ($(this).text().trim() !== '') hasTextCount++;
+                        });
+                        if (hasTextCount === 0) {
+                            $elems.not('.hidden').addClass('hidden');
+                        }
+                    });
+                }
+                $carousel.on('init afterChange setPosition', function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                });
+                $(window).on('load resize', function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                });
+                (function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                })();
+            })();
+            // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+            // Equalize rendered disclaimers without changing the authored hidden state.
+            function equalizeDiscHeights() {
+                var $visibleDiscs = $();
+                $carousel.find('.visual .box-disc').each(function () {
+                    var box = this;
+                    var $discs = $(box).find('.disc');
+                    $discs.each(function () {
+                        this.style.height = '';
+                        this.toggleAttribute('data-disc-empty', this.textContent.trim() === '');
+                    });
+
+                    var $rendered = $discs.filter(function () {
+                        return getComputedStyle(this).display !== 'none';
+                    });
+                    box.toggleAttribute('data-disc-empty', !$rendered.length);
+                    if (getComputedStyle(box).display !== 'none') {
+                        $visibleDiscs = $visibleDiscs.add($rendered);
+                    }
+                });
+
+                var maxHeight = 0;
+                $visibleDiscs.each(function () {
+                    maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                });
+                if (maxHeight) $visibleDiscs.outerHeight(maxHeight);
+                updateSliderControlsBottom();
+            }
+
+            $carousel.on('init afterChange setPosition reInit', equalizeDiscHeights);
+            $(window).on('load resize', equalizeDiscHeights);
+            equalizeDiscHeights();
+
+            if ($carousel.hasClass('ind-in') && typeof ResizeObserver === 'function') {
+                var controlsResizeObserver = new ResizeObserver(function () {
+                    updateSliderControlsBottom();
+                });
+                $carousel.find('.visual:not(.slick-cloned), .visual-area picture').each(function () {
+                    controlsResizeObserver.observe(this);
+                });
+            }
+
+            // KDP-123706 | 스크립트 추가 시작: 기존 초기화 직후 위치 갱신.
+            updateSliderControlsBottom();
+            // 2026-11-30 | 퍼블 추가: 초기화 직후 화살표 위치 갱신 호출 추가
+            updateSliderArrowPosition();
+            // KDP-123706 | 스크립트 추가 끝: 기존 초기화 직후 위치 갱신.
+
+            $(window).resize(function () {
+                ctarrow = true;
+                ctindi = true;
+                if (device.val == 't' || device.val == 'p') {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("001" != "001") {
+                        ctarrow = false;
+                    }
+                } else {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("002" != "001") {
+                        ctarrow = false;
+                    }
+                }
+
+                if (ctindi) {
+                    $carousel.parent().find('.slider-controls').removeClass('hide');
+                } else {
+                    $carousel.parent().find('.slider-controls').addClass('hide');
+                }
+
+                // KDP-123706 | 스크립트 추가 시작: 기존 resize 처리 후 위치 갱신.
+                updateSliderControlsBottom();
+                // 2026-11-30 | 퍼블 추가: resize 시 화살표 위치 갱신 호출 추가
+                updateSliderArrowPosition();
+                // KDP-123706 | 스크립트 추가 끝: resize 위치 갱신.
+            });
+
+            $(function () {
+                $carousel.on({
+                    afterChange: function (event, slick, currentSlide) {
+                        var videoWrap = $(slick.$slides[currentSlide])[0];
+
+                        if (navigator.userAgent.indexOf('SECAPP') > -1 || navigator.userAgent.indexOf('SECTEST') > -1) {
+                            try {
+                                if (stGbCd == 20 || stGbCd == 30) {
+                                    window.secapp.setSecAppGnbTheme('BW');
+                                } else {
+                                    window.secapp.setSecAppGnbTheme(videoWrap.dataset.control);
+                                }
+                            } catch (err) {
+                            }
+                        }
+                    }
+                });
+
+                //Cliackable KV 랜딩영역 수정 및 태깅 적용
+                $carousel.find(".component-text button").on("click", function () {
+                    $(this).closest(".clickable_dual>.component-text-inner").removeAttr('onclick');
+                    $(this).closest(".component-text").removeAttr('onclick');
+                });
+
+                //웹 접근성 수정으로 인하여 추가함.-LDS
+                $carousel.find(".slider-controls .slick-dots li").each(function (item) {
+                    if ($(this).find("span").is(":empty")) {
+                        $(this).find("span").addClass("blind").text((item + 1) + "번째 슬라이드");
+                    }
+                });
+            });
+
+            // 좌우 패딩 없애기
+            /*
+            var $vodSlider = $('.slider-carousel-visual.slick-initialized');
+            if ($vodSlider.length) {
+                $vodSlider.slick('slickSetOption', 'centerPadding', 0, true);
+            }
+            */
+        })($('#slideCarousel5262749'));
+    </script>
 </div>
 <!-- e : New Carousel Container -->
 
@@ -1562,6 +3332,360 @@
 	</div>
 	<!-- e : component-contents -->
 
+    <script>
+        (function ($carousel) {
+            // KDP-123706 | 스크립트 추가 시작: ind-in 컨트롤 위치 보정 (컴포넌트별 적용, ind-out은 건너뜀).
+            var controlsFrame = null;
+            var controlsNextSlide = null;
+
+            function updateSliderControlsBottom(nextSlide) {
+                if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                if (typeof nextSlide === 'number') controlsNextSlide = nextSlide;
+                if (controlsFrame !== null) return;
+                controlsFrame = requestAnimationFrame(function () {
+                    controlsFrame = null;
+                    var targetIndex = controlsNextSlide;
+                    controlsNextSlide = null;
+                    if (!$carousel.is('.slider-carousel-visual.ind-in.slick-initialized')) return;
+                    var slick = $carousel.slick('getSlick');
+                    if (!slick || slick.unslicked || !slick.$slides) return;
+                    var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                    var controls = $carousel.siblings('.slider-controls')[0];
+                    var parent = controls && controls.offsetParent;
+                    var visualArea = visual && visual.querySelector('.visual-area');
+                    if (!visualArea || !controls || !parent || !controls.getClientRects().length) return;
+
+                    var picture = visualArea.querySelector('picture');
+                    var imageRect = picture && picture.getBoundingClientRect();
+                    if (!imageRect || imageRect.height < controls.offsetHeight + 14) imageRect = visualArea.getBoundingClientRect();
+                    if (!imageRect.height) return;
+
+                    // Measure from the positioned parent's bottom to the actual image edge.
+                    var parentBottom = parent.getBoundingClientRect().top + parent.clientTop + parent.clientHeight - parent.scrollTop;
+                    var marginBottom = parseFloat(getComputedStyle(controls).marginBottom) || 0;
+                    var bottom = (parentBottom - imageRect.bottom + 14 - marginBottom) + 'px';
+                    if (controls.style.bottom !== bottom) controls.style.bottom = bottom;
+                    if (slick.animating) updateSliderControlsBottom();
+                });
+            }
+            // KDP-123706 | 스크립트 추가 끝: ind-in 컨트롤 위치 보정.
+
+            // 2026-11-30 | 퍼블 추가 시작: 슬라이더 화살표(.slick-arrow) 위치 보정 로직 (Untitled-1.js 대비 추가됨)
+            var arrowFrame = null;
+            var arrowNextSlide = null;
+
+            function updateSliderArrowPosition(nextSlide) {
+                if (typeof nextSlide === 'number') arrowNextSlide = nextSlide;
+                if (arrowFrame !== null) return;
+                arrowFrame = requestAnimationFrame(function () {
+                    arrowFrame = null;
+                    var targetIndex = arrowNextSlide;
+                    arrowNextSlide = null;
+                    if (!$carousel.is('.slick-initialized')) return;
+                    var slick = $carousel.slick('getSlick');
+                    if (!slick || slick.unslicked || !slick.$slides) return;
+                    var visual = slick.$slides[targetIndex === null ? slick.currentSlide : targetIndex];
+                    if (!visual) return;
+                    var visualArea = visual.querySelector('.visual-area');
+                    if (!visualArea || !visualArea.getClientRects().length) return;
+                    var visualAreaRect = visualArea.getBoundingClientRect();
+                    if (!visualAreaRect.height) return;
+                    var sliderEl = $carousel[0];
+                    var sliderRect = sliderEl.getBoundingClientRect();
+                    var arrowTop = (visualAreaRect.top - sliderRect.top) + (visualAreaRect.height / 2);
+                    arrowTop = Math.max(0, arrowTop);
+                    $carousel.find('.slick-arrow').each(function () {
+                        this.style.top = arrowTop + 'px';
+                        this.style.transform = 'translateY(-50%)';
+                    });
+                });
+            }
+            // 2026-11-30 | 퍼블 추가 끝: 슬라이더 화살표 위치 보정 로직
+
+            if (device.isApp == true) {
+                $carousel.on('init', function (event, slick) {
+                    try {
+                        if (stGbCd == 20 || stGbCd == 30) {
+                            window.secapp.setSecAppGnbTheme('BW');
+                        } else {
+                            window.secapp.setSecAppGnbTheme(slick.$slides[0].dataset.control);
+                        }
+                    } catch (err) {
+                    }
+                });
+            }
+
+            var ctarrow = true;
+            var ctindi = true;
+            if (device.val == 't' || device.val == 'p') {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("001" != "001") {
+                    ctarrow = false;
+                }
+            } else {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("002" != "001") {
+                    ctarrow = false;
+                }
+            }
+
+            function updateTabindex() {
+                $carousel.find(".slick-slide").each(function (index, item) {
+                    var $item = $(item);
+                    var $anchor = $item.find("a, button");
+
+                    if ($item.hasClass("slick-active")) {
+                        $anchor.attr("tabindex", "0").attr("aria-hidden", "false");
+                    } else {
+                        $anchor.attr("tabindex", "-1").attr("aria-hidden", "true");
+                    }
+                });
+            }
+
+            // KDP-123706 | 스크립트 수정 시작: Slick 이벤트 연결 (원본 init/afterChange 유지).
+            $carousel.on({
+                init: function (event, slick) {
+                    updateTabindex();
+                    // KDP-123706 | 스크립트 추가 시작: init 위치 갱신.
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                    // KDP-123706 | 스크립트 추가 끝: init 위치 갱신.
+                },
+                afterChange: function (event, slick, currentSlide) {
+                    updateTabindex();
+                    // KDP-123706 | 스크립트 추가 시작: afterChange 위치 갱신.
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                    // KDP-123706 | 스크립트 추가 끝: afterChange 위치 갱신.
+                },
+                // KDP-123706 | 스크립트 추가 시작: 전환 대상 선반영과 레이아웃/재초기화 갱신.
+                beforeChange: function (event, slick, currentSlide, nextSlide) {
+                    updateSliderControlsBottom(nextSlide);
+                    // 2026-11-30 | 퍼블 추가: 전환 대상 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition(nextSlide);
+                },
+                setPosition: function () {
+                    updateSliderControlsBottom();
+                    // 2026-11-30 | 퍼블 추가: setPosition 시 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition();
+                },
+                reInit: function () {
+                    updateSliderControlsBottom();
+                    // 2026-11-30 | 퍼블 추가: reInit 시 화살표 위치 갱신 호출 추가
+                    updateSliderArrowPosition();
+                }
+                // KDP-123706 | 스크립트 추가 끝: Slick 보정 이벤트.
+            });
+            // KDP-123706 | 스크립트 수정 끝: Slick 이벤트 연결.
+
+            // KDP-123706 | 스크립트 추가 시작: 이 컴포넌트의 미디어 로드 캡처.
+            // 2026-11-30 | 퍼블 수정: 익명 함수로 래핑하여 화살표 위치 갱신 함수(updateSliderArrowPosition) 함께 호출하도록 변경 (Untitled-1.js 대비 수정됨)
+            if ($carousel.length) {
+                $carousel[0].addEventListener('load', function () {
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                }, true);
+                $carousel[0].addEventListener('loadedmetadata', function () {
+                    updateSliderControlsBottom();
+                    updateSliderArrowPosition();
+                }, true);
+            }
+            // KDP-123706 | 스크립트 추가 끝: 미디어 로드 캡처.
+
+            vodCompoSlide('#' + $carousel.attr('id'), 'type1', 3000, ctarrow, ctindi);
+
+            // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
+            // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
+            // 2026-11-23 | 추가: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리
+            // 영역: 현재 캐러셀 컴포넌트 | 범위: .box-title 내부의 .sub.above, .title, .sub.below, .desc
+            // 2026-11-26 | 수정: 모바일에서 :visible 필터로 보이는 요소만 텍스트 검사 및 높이 측정, 모든 슬라이드 최대 높이로 통일 적용
+            // 2026-11-26 | 수정: :visible 대신 화면 폭으로 pc/mo 분기 — slick 비활성 슬라이드까지 정상 측정
+            (function () {
+                var $slides = $carousel.find('.visual');
+                var slideCount = $slides.length;
+                if (!slideCount) return;
+
+                var selectors = ['.sub.above', '.title', '.sub.below', '.desc'];
+
+                function equalizeBoxTitleHeights() {
+                    var isMobile = $(window).width() <= 800;
+                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                    var maxHeights = {};
+                    selectors.forEach(function(sel) { maxHeights[sel] = 0; });
+                    $carousel.find('.visual .box-title').each(function() {
+                        var $boxTitle = $(this);
+                        selectors.forEach(function(sel) {
+                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                $(this).css('min-height', '');
+                                var h = $(this).outerHeight();
+                                if (h > maxHeights[sel]) maxHeights[sel] = h;
+                            });
+                        });
+                    });
+                    $carousel.find('.visual .box-title').each(function() {
+                        var $boxTitle = $(this);
+                        selectors.forEach(function(sel) {
+                            $boxTitle.find(sel).not(excludeClass).not('.hidden').each(function() {
+                                $(this).css('min-height', maxHeights[sel] + 'px');
+                            });
+                        });
+                    });
+                }
+                function hideEmptyBoxTitleElements() {
+                    var isMobile = $(window).width() <= 800;
+                    var excludeClass = isMobile ? '.pc-ver' : '.mo-ver';
+                    var slideCount = $carousel.find('.visual').length;
+                    if (!slideCount) return;
+                    selectors.forEach(function(sel) {
+                        var $elems = $carousel.find('.visual .box-title ' + sel);
+                        var hasTextCount = 0;
+                        $elems.not(excludeClass).not('.hidden').each(function() {
+                            if ($(this).text().trim() !== '') hasTextCount++;
+                        });
+                        if (hasTextCount === 0) {
+                            $elems.not('.hidden').addClass('hidden');
+                        }
+                    });
+                }
+                $carousel.on('init afterChange setPosition', function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                });
+                $(window).on('load resize', function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                });
+                (function() {
+                    hideEmptyBoxTitleElements();
+                    equalizeBoxTitleHeights();
+                })();
+            })();
+            // 2026-11-30 | 퍼블 추가 끝: box-title 내부 마크업 높이 통일 로직
+
+            // Equalize rendered disclaimers without changing the authored hidden state.
+            function equalizeDiscHeights() {
+                var $visibleDiscs = $();
+                $carousel.find('.visual .box-disc').each(function () {
+                    var box = this;
+                    var $discs = $(box).find('.disc');
+                    $discs.each(function () {
+                        this.style.height = '';
+                        this.toggleAttribute('data-disc-empty', this.textContent.trim() === '');
+                    });
+
+                    var $rendered = $discs.filter(function () {
+                        return getComputedStyle(this).display !== 'none';
+                    });
+                    box.toggleAttribute('data-disc-empty', !$rendered.length);
+                    if (getComputedStyle(box).display !== 'none') {
+                        $visibleDiscs = $visibleDiscs.add($rendered);
+                    }
+                });
+
+                var maxHeight = 0;
+                $visibleDiscs.each(function () {
+                    maxHeight = Math.max(maxHeight, $(this).outerHeight());
+                });
+                if (maxHeight) $visibleDiscs.outerHeight(maxHeight);
+                updateSliderControlsBottom();
+            }
+
+            $carousel.on('init afterChange setPosition reInit', equalizeDiscHeights);
+            $(window).on('load resize', equalizeDiscHeights);
+            equalizeDiscHeights();
+
+            if ($carousel.hasClass('ind-in') && typeof ResizeObserver === 'function') {
+                var controlsResizeObserver = new ResizeObserver(function () {
+                    updateSliderControlsBottom();
+                });
+                $carousel.find('.visual:not(.slick-cloned), .visual-area picture').each(function () {
+                    controlsResizeObserver.observe(this);
+                });
+            }
+
+            // KDP-123706 | 스크립트 추가 시작: 기존 초기화 직후 위치 갱신.
+            updateSliderControlsBottom();
+            // 2026-11-30 | 퍼블 추가: 초기화 직후 화살표 위치 갱신 호출 추가
+            updateSliderArrowPosition();
+            // KDP-123706 | 스크립트 추가 끝: 기존 초기화 직후 위치 갱신.
+
+            $(window).resize(function () {
+                ctarrow = true;
+                ctindi = true;
+                if (device.val == 't' || device.val == 'p') {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("001" != "001") {
+                        ctarrow = false;
+                    }
+                } else {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("002" != "001") {
+                        ctarrow = false;
+                    }
+                }
+
+                if (ctindi) {
+                    $carousel.parent().find('.slider-controls').removeClass('hide');
+                } else {
+                    $carousel.parent().find('.slider-controls').addClass('hide');
+                }
+
+                // KDP-123706 | 스크립트 추가 시작: 기존 resize 처리 후 위치 갱신.
+                updateSliderControlsBottom();
+                // 2026-11-30 | 퍼블 추가: resize 시 화살표 위치 갱신 호출 추가
+                updateSliderArrowPosition();
+                // KDP-123706 | 스크립트 추가 끝: resize 위치 갱신.
+            });
+
+            $(function () {
+                $carousel.on({
+                    afterChange: function (event, slick, currentSlide) {
+                        var videoWrap = $(slick.$slides[currentSlide])[0];
+
+                        if (navigator.userAgent.indexOf('SECAPP') > -1 || navigator.userAgent.indexOf('SECTEST') > -1) {
+                            try {
+                                if (stGbCd == 20 || stGbCd == 30) {
+                                    window.secapp.setSecAppGnbTheme('BW');
+                                } else {
+                                    window.secapp.setSecAppGnbTheme(videoWrap.dataset.control);
+                                }
+                            } catch (err) {
+                            }
+                        }
+                    }
+                });
+
+                //Cliackable KV 랜딩영역 수정 및 태깅 적용
+                $carousel.find(".component-text button").on("click", function () {
+                    $(this).closest(".clickable_dual>.component-text-inner").removeAttr('onclick');
+                    $(this).closest(".component-text").removeAttr('onclick');
+                });
+
+                //웹 접근성 수정으로 인하여 추가함.-LDS
+                $carousel.find(".slider-controls .slick-dots li").each(function (item) {
+                    if ($(this).find("span").is(":empty")) {
+                        $(this).find("span").addClass("blind").text((item + 1) + "번째 슬라이드");
+                    }
+                });
+            });
+
+            // 좌우 패딩 없애기
+            /*
+            var $vodSlider = $('.slider-carousel-visual.slick-initialized');
+            if ($vodSlider.length) {
+                $vodSlider.slick('slickSetOption', 'centerPadding', 0, true);
+            }
+            */
+        })($('#slideCarousel5262750'));
+    </script>
 </div>
 <!-- e : New Carousel Container -->
 
@@ -1760,14 +3884,8 @@
 	</div>
 	<!-- e : component-contents -->
 
-</div>
-<!-- e : New Carousel Container -->
-
     <script>
-        // 공통 캐러셀 초기화 및 위치 보정
-        $('#container > .wrap-component.new-component-v2.carousel-container > .component-contents > .slider-carousel-visual[id]').each(function () {
-            var $carousel = $(this);
-
+        (function ($carousel) {
             // KDP-123706 | 스크립트 추가 시작: ind-in 컨트롤 위치 보정 (컴포넌트별 적용, ind-out은 건너뜀).
             var controlsFrame = null;
             var controlsNextSlide = null;
@@ -1849,7 +3967,23 @@
                 });
             }
 
-            var showArrows = device.val == 't' || device.val == 'p';
+            var ctarrow = true;
+            var ctindi = true;
+            if (device.val == 't' || device.val == 'p') {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("001" != "001") {
+                    ctarrow = false;
+                }
+            } else {
+                if ("001" != "001") {
+                    ctindi = false;
+                }
+                if ("002" != "001") {
+                    ctarrow = false;
+                }
+            }
 
             function updateTabindex() {
                 $carousel.find(".slick-slide").each(function (index, item) {
@@ -1914,7 +4048,7 @@
             }
             // KDP-123706 | 스크립트 추가 끝: 미디어 로드 캡처.
 
-            vodCompoSlide('#' + $carousel.attr('id'), 'type1', 3000, showArrows, true);
+            vodCompoSlide('#' + $carousel.attr('id'), 'type1', 3000, ctarrow, ctindi);
 
             // 2026-11-30 | 퍼블 추가 시작: box-title 내부 마크업 높이 통일 및 빈 마크업 hidden 처리 로직 (Untitled-1.js 대비 추가됨)
             // 2026-11-26 | 수정: 모바일에서 pc-ver 높이가 잘못 적용되는 문제 개선 — :visible 필터로 화면에 보이는 요소만 높이 측정/적용
@@ -2032,7 +4166,29 @@
             // KDP-123706 | 스크립트 추가 끝: 기존 초기화 직후 위치 갱신.
 
             $(window).resize(function () {
-                $carousel.siblings('.slider-controls').removeClass('hide');
+                ctarrow = true;
+                ctindi = true;
+                if (device.val == 't' || device.val == 'p') {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("001" != "001") {
+                        ctarrow = false;
+                    }
+                } else {
+                    if ("001" != "001") {
+                        ctindi = false;
+                    }
+                    if ("002" != "001") {
+                        ctarrow = false;
+                    }
+                }
+
+                if (ctindi) {
+                    $carousel.parent().find('.slider-controls').removeClass('hide');
+                } else {
+                    $carousel.parent().find('.slider-controls').addClass('hide');
+                }
 
                 // KDP-123706 | 스크립트 추가 시작: 기존 resize 처리 후 위치 갱신.
                 updateSliderControlsBottom();
@@ -2080,8 +4236,10 @@
                 $vodSlider.slick('slickSetOption', 'centerPadding', 0, true);
             }
             */
-        });
+        })($('#slideCarousel5262752'));
     </script>
+</div>
+<!-- e : New Carousel Container -->
 
     </div>
 </div>
