@@ -19299,7 +19299,7 @@
 
     <script>
         // 아래는 `pf컴포넌트 개선건` 스크립트입니다 
-        // PFAdjust (namespaced; 2026-12-08 vertical AI 구독 영역에 한해 MutationObserver 사용)
+        // PFAdjust (namespaced; 2026-12-08 vertical AI 구독/포인트 영역에 한해 MutationObserver 사용)
         // - 최초 1회: root 미지정 → 문서 내 모든 .cp-pf-carousel 순회(조건 필터 유지)
         // - 개별 실행: root = '.cp-pf-carousel.numX' 또는 해당 Element
         // - 이벤트: pfadjust:exec:all + 5개 개별
@@ -19397,8 +19397,9 @@
             // TO-BE: 실제 노출된 슬라이드를 기존 CSS 열수(2/3/4)로 나눠 모든 AI 구독 텍스트가 빈 행만
             //        .pf-product-card__ai-subs 전체에 display:none 적용. 하나라도 값이 있으면 기존 빈 마크업의 높이 유지.
             //        이 기능에서 변경한 display만 원복하고 더보기/비동기 텍스트 갱신에도 재계산.
-            var PFAdjust_aiSubsDisplay = new WeakMap();
-            var PFAdjust_aiSubsObservers = new WeakMap();
+            // 2026-12-08 추가: 동일한 행 단위 처리를 포인트 영역에도 독립 적용 (아래 S/E 추가 범위 참고).
+            var PFAdjust_rowAreaDisplay = new WeakMap();
+            var PFAdjust_rowAreaObservers = new WeakMap();
 
             function PFAdjust_getVisibleSlides(wrap){
                 return Array.prototype.filter.call(wrap.children, function(slide){
@@ -19408,50 +19409,71 @@
                 });
             }
 
-            function PFAdjust_updateAISubsRows(carousel, slides){
+            // S: 2026-12-08 포인트 영역 행 단위 숨김 추가
+            // AS-IS: AI 구독 영역만 행별로 숨김. 모든 포인트가 없어도 point-wrap의 높이/padding/border 유지.
+            // TO-BE: AI 구독과 포인트를 각각 독립적으로 검사하여 행 전체가 비어 있을 때만 해당 영역 display:none.
+            //        803px 이상 4개 / 801~802px 3개 / 800px 이하(360px 포함) 2개 단위로 처리.
+            //        포인트의 기존 hidden 클래스는 미노출 상태로 판정하되 클래스 및 빈 마크업은 수정하지 않음.
+            //        하나라도 실제 값이 있으면 이 함수에서 변경한 display만 원복하여 행 높이 유지.
+            var PFAdjust_rowAreaSelectors = ['.pf-product-card__ai-subs', '.pf-product-card__point-wrap'];
+
+            function PFAdjust_updateRowAreas(carousel, slides){
                 var cols = PFAdjust_getCols();
                 for (var i = 0; i < slides.length; i += cols) {
                     var group = slides.slice(i, i + cols);
-                    var subs = group.map(function(slide){
-                        return slide.querySelector('.pf-product-card__ai-subs');
-                    }).filter(Boolean);
 
-                    var hasText = subs.some(function(el){
-                        return (el.textContent || '').replace(/[\s\u200B-\u200D\uFEFF]/g, '') !== '';
-                    });
+                    PFAdjust_rowAreaSelectors.forEach(function(selector){
+                        var areas = group.map(function(slide){
+                            return slide.querySelector(selector);
+                        }).filter(Boolean);
 
-                    subs.forEach(function(el){
-                        if (!hasText) {
-                            if (!PFAdjust_aiSubsDisplay.has(el)) {
-                                PFAdjust_aiSubsDisplay.set(el, {
-                                    value: el.style.getPropertyValue('display'),
-                                    priority: el.style.getPropertyPriority('display')
-                                });
+                        var hasText = areas.some(function(el){
+                            if (selector === '.pf-product-card__point-wrap' &&
+                                (el.classList.contains('hidden') || el.hidden)) return false;
+                            return (el.textContent || '').replace(/[\s\u200B-\u200D\uFEFF]/g, '') !== '';
+                        });
+
+                        areas.forEach(function(el){
+                            if (!hasText) {
+                                if (!PFAdjust_rowAreaDisplay.has(el)) {
+                                    PFAdjust_rowAreaDisplay.set(el, {
+                                        value: el.style.getPropertyValue('display'),
+                                        priority: el.style.getPropertyPriority('display')
+                                    });
+                                }
+                                if (el.style.display !== 'none') el.style.display = 'none';
+                            } else if (PFAdjust_rowAreaDisplay.has(el)) {
+                                var previous = PFAdjust_rowAreaDisplay.get(el);
+                                if (previous.value) el.style.setProperty('display', previous.value, previous.priority);
+                                else el.style.removeProperty('display');
+                                PFAdjust_rowAreaDisplay.delete(el);
                             }
-                            if (el.style.display !== 'none') el.style.display = 'none';
-                        } else if (PFAdjust_aiSubsDisplay.has(el)) {
-                            var previous = PFAdjust_aiSubsDisplay.get(el);
-                            if (previous.value) el.style.setProperty('display', previous.value, previous.priority);
-                            else el.style.removeProperty('display');
-                            PFAdjust_aiSubsDisplay.delete(el);
-                        }
+                        });
                     });
                 }
+                // E: 2026-12-08 포인트 영역 행 단위 숨김 추가
 
                 // 더보기/목록 갱신은 외부 스크립트가 처리하므로 vertical 캐러셀 내부의 관련 변경만 감지.
                 // style 속성은 관찰하지 않아 자체 display/height 보정에 의한 무한 재실행을 방지.
-                if (!window.MutationObserver || PFAdjust_aiSubsObservers.has(carousel)) return;
+                if (!window.MutationObserver || PFAdjust_rowAreaObservers.has(carousel)) return;
                 var observer = new window.MutationObserver(function(records){
                     var changed = records.some(function(record){
                         var el = record.target.nodeType === 1 ? record.target : record.target.parentElement;
                         if (!el) return false;
+                        // S: 2026-12-08 포인트 영역 비동기 갱신 감지
+                        // AS-IS: 슬라이드 숨김 및 AI 구독 텍스트 변경만 감지
+                        // TO-BE: 포인트 텍스트와 point-wrap의 기존 hidden 상태 변경도 감지하여 행 재계산
                         if (record.type === 'attributes') {
-                            if (!el.classList.contains('swiper-slide')) return false;
+                            var isSlide = el.classList.contains('swiper-slide');
+                            var isPoint = el.classList.contains('pf-product-card__point-wrap');
+                            if (!isSlide && !isPoint) return false;
                             if (record.attributeName === 'hidden') return true;
-                            var wasHidden = /(?:^|\s)is-hidden(?:\s|$)/.test(record.oldValue || '');
-                            return wasHidden !== el.classList.contains('is-hidden');
+                            var hiddenClass = isSlide ? 'is-hidden' : 'hidden';
+                            var wasHidden = (record.oldValue || '').split(/\s+/).indexOf(hiddenClass) !== -1;
+                            return wasHidden !== el.classList.contains(hiddenClass);
                         }
-                        if (record.type === 'characterData') return !!el.closest('.pf-product-card__ai-subs');
+                        if (record.type === 'characterData') return !!el.closest(PFAdjust_rowAreaSelectors.join(','));
+                        // E: 2026-12-08 포인트 영역 비동기 갱신 감지
                         return !!el.closest('.swiper-wrapper, .pf-category-panel, .pf-category-list') ||
                             Array.prototype.some.call(record.addedNodes, function(node){
                                 return node.nodeType === 1 && (node.matches('.swiper-wrapper, .swiper-slide') ||
@@ -19462,7 +19484,7 @@
                 });
                 observer.observe(carousel, { subtree:true, childList:true, characterData:true,
                     attributes:true, attributeOldValue:true, attributeFilter:['class','hidden'] });
-                PFAdjust_aiSubsObservers.set(carousel, observer);
+                PFAdjust_rowAreaObservers.set(carousel, observer);
             }
             // E: 2026-12-08 vertical AI 구독 영역 행 단위 노출 개선
 
@@ -19592,9 +19614,9 @@
     
                         // S: 2026-12-08 AI 구독 노출/높이 보정 실행 순서 개선
                         // AS-IS: 숨겨진 더보기 슬라이드까지 그룹에 포함하고 높이만 계산
-                        // TO-BE: 실제 노출 슬라이드만 그룹화, AI 구독 display 적용 후 높이 재계산
+                        // TO-BE: 실제 노출 슬라이드만 그룹화, AI 구독/포인트 display 적용 후 높이 재계산
                         var slides = PFAdjust_getVisibleSlides(wrap);
-                        PFAdjust_updateAISubsRows(carousel, slides);
+                        PFAdjust_updateRowAreas(carousel, slides);
                         PFAdjust_resetHeights(wrap.querySelectorAll(CONTAINER_SEL));
                         if (!slides.length) continue;
                         // E: 2026-12-08 AI 구독 노출/높이 보정 실행 순서 개선
@@ -20648,7 +20670,7 @@
             // - horizontal: 열수로 나누지 않고 해당 캐러셀의 모든 슬라이드를 한 그룹으로 처리
             // 최종 동작:
             // - 그룹 안의 모든 .purchase__desc 가 (1) 요소가 없거나, 또는 (2) hidden 클래스를 가지고 있거나, 또는 (3) 텍스트 내용이 공백뿐인 경우 → 그 그룹의 .purchase__desc 에 style="display:none" 추가
-            // 2026-12-08: 기존 point-wrap 처리 미사용 유지, vertical AI 구독 전체 영역은 별도 행 단위 display 보정 추가.
+            // 2026-12-08: vertical AI 구독/포인트 전체 영역은 별도 행 단위 display 보정 적용.
             PFAdjust.Exec.updatePurchaseSubsHidden = function(root){
                 var scope = PFAdjust_resolveRoot(root);
                 if (!scope) scope = document;
@@ -20730,9 +20752,9 @@
 
                     if (isVertical) {
                         // S: 2026-12-08 vertical AI 구독 영역 추가 처리
-                        // AS-IS: purchase__desc만 처리 / TO-BE: AI 구독 영역도 실제 노출 행 기준으로 처리
+                        // AS-IS: purchase__desc만 처리 / TO-BE: AI 구독/포인트 영역도 실제 노출 행 기준으로 처리
                         var visibleSlides = PFAdjust_getVisibleSlides(wrap);
-                        PFAdjust_updateAISubsRows(carousel, visibleSlides);
+                        PFAdjust_updateRowAreas(carousel, visibleSlides);
                         slides = visibleSlides;
                         // E: 2026-12-08 vertical AI 구독 영역 추가 처리
                         // vertical : 반응형 열수(2/3/4) 기준 행 단위 그룹 처리
