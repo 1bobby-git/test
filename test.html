@@ -18225,388 +18225,8 @@
     </section>
 
     <script>
-        // 2026-12-08 #2 S: 공통 스크립트 추가 (상품명/SKU/빈 영역/동적 높이)
-        window.PFCardLayout = window.PFCardLayout || (function(){
-            var ROOT = '.cp-pf-carousel';
-            var TITLE = '.txt-area .title';
-            var TAG = '.pf-product-card__title-inner-tag';
-            var TAG_ROW = '.pf-product-card__row[data-use-tag]';
-            var INFO = '.js-adjust-height';
-            var ROW = '.pf-product-card__row';
-            var AREAS = [
-                ['.pf-product__price-desc', 'block'],
-                ['.pf-product-card__ai-subs', 'flex'],
-                ['.ai-subs__desc', 'block'],
-                ['.pf-product-card__point-wrap', 'flex'],
-                ['.purchase__desc', 'block']
-            ];
-            var AREA_SEL = AREAS.map(function(item){ return item[0]; }).join(',');
-            var FIELD_SEL = [TITLE, TITLE + ' > a', TITLE + ' .sku-code', TAG, ROW, INFO, AREA_SEL].join(',');
-            var managed = new WeakMap();
-            var observed = new Map();
-            var previousSlides = new WeakMap();
-            var pending = new Set();
-            var deferred = new Set();
-            var frame = null, timer = null, resizeTimer = null;
-
-            function cols(){
-                if (window.matchMedia) {
-                    if (window.matchMedia('(max-width: 800px)').matches) return 2;
-                    if (window.matchMedia('(max-width: 802px)').matches) return 3;
-                    return 4;
-                }
-                var w = window.innerWidth || document.documentElement.clientWidth || 0;
-                return w <= 800 ? 2 : (w <= 802 ? 3 : 4);
-            }
-
-            function collect(root, type){
-                var el = root;
-                if (typeof root === 'string') {
-                    try { el = document.querySelector(root); } catch(e) { return []; }
-                    if (!el) return [];
-                }
-                if (!el) el = document;
-                var found = el.nodeType === 1 && el.closest(ROOT);
-                var list = found ? [found] : (el.querySelectorAll ? Array.from(el.querySelectorAll(ROOT)) : []);
-                return list.filter(function(node){
-                    return !type || node.getAttribute('data-display-type') === type;
-                });
-            }
-
-            function visible(el){
-                return !!(el && el.getClientRects().length && window.getComputedStyle(el).display !== 'none');
-            }
-
-            function wrappers(carousel){
-                return Array.from(carousel.querySelectorAll('.swiper-wrapper')).filter(function(wrap){
-                    return wrap.closest(ROOT) === carousel &&
-                        !wrap.closest('.swiper-slide') &&
-                        (wrap.closest('.pf-category-list') ||
-                            Array.from(wrap.children).some(function(el){ return el.matches('.swiper-slide'); }));
-                });
-            }
-
-            function slidesOf(wrap){
-                return Array.from(wrap.children).filter(function(slide){
-                    return slide.matches('.swiper-slide') && !slide.hidden &&
-                        !slide.classList.contains('is-hidden') &&
-                        !slide.classList.contains('hidden') &&
-                        window.getComputedStyle(slide).display !== 'none';
-                });
-            }
-
-            function eachGroup(carousel, slides, fn){
-                var size = carousel.getAttribute('data-display-type') === 'vertical' ? cols() : slides.length;
-                if (!size) return;
-                for (var i = 0; i < slides.length; i += size) fn(slides.slice(i, i + size));
-            }
-
-            function fields(group, selector){
-                return group.reduce(function(list, slide){
-                    return list.concat(Array.from(slide.querySelectorAll(selector)));
-                }, []);
-            }
-
-            function setStyle(el, property, value){
-                var state = managed.get(el);
-                if (!state) { state = {}; managed.set(el, state); }
-                if (!state[property]) {
-                    state[property] = {
-                        original: el.style.getPropertyValue(property),
-                        priority: el.style.getPropertyPriority(property)
-                    };
-                }
-                el.style.setProperty(property, value);
-                state[property].applied = el.style.getPropertyValue(property);
-            }
-
-            function restore(el, property){
-                var state = managed.get(el);
-                var old = state && state[property];
-                if (!old) return;
-                if (el.style.getPropertyValue(property) === old.applied && !el.style.getPropertyPriority(property)) {
-                    if (old.original) el.style.setProperty(property, old.original, old.priority);
-                    else el.style.removeProperty(property);
-                }
-                delete state[property];
-            }
-
-            function restoreVisibility(el){
-                restore(el, 'display');
-                restore(el, 'visibility');
-            }
-
-            function reset(wrap){
-                wrap.querySelectorAll(FIELD_SEL).forEach(function(el){
-                    ['display', 'visibility', 'height', 'min-height'].forEach(function(property){
-                        restore(el, property);
-                    });
-                });
-            }
-
-            function hasText(el){
-                if (!el || el.hidden || el.classList.contains('hidden') ||
-                    window.getComputedStyle(el).display === 'none') return false;
-                function containsText(node){
-                    if (node.nodeType === 3) return /[^\s\u200B-\u200D\uFEFF]/.test(node.nodeValue || '');
-                    if (node.nodeType !== 1) return false;
-                    if (node !== el && node.matches('.price-tooltip, .sr-only, [hidden], .hidden, script, style')) return false;
-                    return Array.from(node.childNodes).some(containsText);
-                }
-                return containsText(el);
-            }
-
-            function toggleArea(nodes, display){
-                nodes.forEach(restoreVisibility);
-                var hasValue = nodes.some(hasText);
-                var hiddenCount = 0;
-                nodes.forEach(function(el){
-                    if (!hasValue) {
-                        setStyle(el, 'display', 'none');
-                        hiddenCount++;
-                    } else if (!hasText(el)) {
-                        if (window.getComputedStyle(el).display === 'none') setStyle(el, 'display', display);
-                        setStyle(el, 'visibility', 'hidden');
-                    }
-                });
-                return hiddenCount;
-            }
-
-            function prepare(group){
-                var result = { changed:0, desc:0, aiDesc:0 };
-                var tagRows = fields(group, TAG_ROW);
-                var rows = fields(group, ROW);
-                rows.forEach(restoreVisibility);
-                var allOff = !tagRows.some(function(row){ return row.getAttribute('data-use-tag') === 'on'; });
-                tagRows.forEach(function(row){
-                    if (allOff) {
-                        setStyle(row, 'display', 'none');
-                        result.changed++;
-                    } else if (row.getAttribute('data-use-tag') === 'off' &&
-                        window.getComputedStyle(row).display === 'none') {
-                        setStyle(row, 'display', 'flex');
-                        setStyle(row, 'visibility', 'hidden');
-                    }
-                });
-                result.changed += toggleArea(fields(group, TAG), 'flex');
-                AREAS.forEach(function(item){
-                    var count = toggleArea(fields(group, item[0]), item[1]);
-                    if (item[0] === '.purchase__desc') result.desc = count;
-                    if (item[0] === '.ai-subs__desc') result.aiDesc = count;
-                });
-                rows.forEach(function(row){
-                    if (row.matches(TAG_ROW) || !row.querySelector(AREA_SEL) || !row.children.length) return;
-                    if (Array.from(row.children).every(function(el){
-                        return window.getComputedStyle(el).display === 'none';
-                    })) setStyle(row, 'display', 'none');
-                });
-                return result;
-            }
-
-            function natural(el){
-                setStyle(el, 'height', 'auto');
-                setStyle(el, 'min-height', '0px');
-            }
-
-            function heightValue(el, height){
-                var style = window.getComputedStyle(el);
-                if (style.boxSizing !== 'border-box') {
-                    ['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].forEach(function(key){
-                        height -= parseFloat(style[key]) || 0;
-                    });
-                }
-                return Math.max(0, height) + 'px';
-            }
-
-            function equalize(nodes, property){
-                var active = nodes.filter(visible);
-                var max = active.reduce(function(height, el){ return Math.max(height, el.offsetHeight); }, 0);
-                if (!max) return;
-                active.forEach(function(el){ setStyle(el, property, heightValue(el, max)); });
-            }
-
-            function align(group){
-                var titles = fields(group, TITLE);
-                var links = fields(group, TITLE + ' > a');
-                var skus = fields(group, TITLE + ' .sku-code');
-                titles.forEach(natural);
-                links.forEach(natural);
-                skus.forEach(function(el){
-                    if (!hasText(el)) setStyle(el, 'display', 'none');
-                    else natural(el);
-                });
-
-                // 상품명 시작점과 SKU 시작점을 먼저 정렬한 뒤 전체 title 높이를 맞춤.
-                equalize(links, 'min-height');
-                equalize(skus, 'min-height');
-                equalize(titles, 'min-height');
-                AREAS.forEach(function(item){ equalize(fields(group, item[0]), 'min-height'); });
-
-                var info = fields(group, INFO);
-                info.forEach(natural);
-                equalize(info, 'height');
-            }
-
-            function updateSwiper(carousel, wrap, slides){
-                if (carousel.getAttribute('data-display-type') !== 'horizontal') return;
-                var container = wrap.closest('.swiper-container');
-                var swiper = container && container.swiper;
-                if (!swiper || swiper.destroyed || typeof swiper.update !== 'function') return;
-                var previous = previousSlides.get(wrap);
-                if (previous && previous.swiper === swiper && previous.slides.length === slides.length &&
-                    previous.slides.every(function(el, i){ return el === slides[i]; })) return;
-                previousSlides.set(wrap, { swiper:swiper, slides:slides.slice() });
-                swiper.update();
-            }
-
-            function apply(carousel, measure){
-                var result = { changed:0, desc:0, aiDesc:0 };
-                wrappers(carousel).forEach(function(wrap){
-                    if (!visible(wrap)) return;
-                    if (measure) reset(wrap);
-                    var slides = slidesOf(wrap);
-                    if (measure) {
-                        updateSwiper(carousel, wrap, slides);
-                        slides = slidesOf(wrap);
-                    }
-                    eachGroup(carousel, slides, function(group){
-                        var count = prepare(group);
-                        result.changed += count.changed;
-                        result.desc += count.desc;
-                        result.aiDesc += count.aiDesc;
-                        if (measure) align(group);
-                    });
-                });
-                return result;
-            }
-
-            function connected(el){
-                return document.documentElement.contains(el);
-            }
-
-            function enqueue(carousel){
-                if (!connected(carousel)) return;
-                watch(carousel);
-                pending.add(carousel);
-                if (frame !== null) return;
-                var raf = window.requestAnimationFrame || function(fn){ return window.setTimeout(fn, 16); };
-                frame = raf(function(){
-                    frame = null;
-                    var list = Array.from(pending);
-                    pending.clear();
-                    list.forEach(function(el){ if (connected(el)) apply(el, true); });
-                });
-            }
-
-            function displayValue(value){
-                var match = (value || '').match(/(?:^|;)\s*display\s*:\s*([^;]+)/i);
-                return match ? match[1].trim() : '';
-            }
-
-            function shouldUpdate(record){
-                var el = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-                if (!el) return false;
-                if (record.type === 'characterData') {
-                    return !!el.closest('.swiper-slide') && !el.closest('.price-tooltip');
-                }
-                if (record.type === 'childList') {
-                    return !!el.closest('.pf-category-list, .swiper-wrapper') && !el.closest('.price-tooltip') ||
-                        Array.from(record.addedNodes).concat(Array.from(record.removedNodes)).some(function(node){
-                            return node.nodeType === 1 && (node.matches('.pf-category-list, .swiper-wrapper, .swiper-slide') ||
-                                !!node.querySelector('.pf-category-list, .swiper-wrapper, .swiper-slide'));
-                        });
-                }
-                if (record.attributeName === 'data-display-type' || record.attributeName === 'data-use-tag' ||
-                    record.attributeName === 'data-device' || record.attributeName === 'hidden') return true;
-                var structural = el.matches(ROOT + ', .pf-category-list, .pf-category-panel, .swiper-container, .swiper-wrapper');
-                if (record.attributeName === 'style') {
-                    return (structural || el.matches('.swiper-slide')) &&
-                        displayValue(record.oldValue) !== displayValue(el.getAttribute('style'));
-                }
-                if (record.attributeName !== 'class') return false;
-                if (structural) return true;
-                var oldClasses = (record.oldValue || '').split(/\s+/);
-                if (el.matches('.swiper-slide')) {
-                    return ['hidden','is-hidden'].some(function(name){
-                        return (oldClasses.indexOf(name) !== -1) !== el.classList.contains(name);
-                    });
-                }
-                return el.matches(FIELD_SEL) || oldClasses.some(function(name){
-                    return name === 'sku-code' || name === 'pf-product__price-desc' ||
-                        name === 'pf-product-card__point-wrap' || name === 'pf-product-card__ai-subs';
-                });
-            }
-
-            var resizeObserver = window.ResizeObserver ? new window.ResizeObserver(function(entries){
-                entries.forEach(function(entry){
-                    var state = observed.get(entry.target);
-                    if (!state) return;
-                    var width = entry.contentRect.width;
-                    if (state.width !== width) { state.width = width; enqueue(entry.target); }
-                });
-            }) : null;
-
-            function watch(carousel){
-                if (observed.has(carousel)) return;
-                var state = { observer:null, width:null };
-                observed.set(carousel, state);
-                if (window.MutationObserver) {
-                    state.observer = new window.MutationObserver(function(records){
-                        if (records.some(shouldUpdate)) enqueue(carousel);
-                    });
-                    state.observer.observe(carousel, { subtree:true, childList:true, characterData:true,
-                        attributes:true, attributeOldValue:true,
-                        attributeFilter:['class','hidden','style','data-use-tag','data-device','data-display-type'] });
-                }
-                if (resizeObserver) resizeObserver.observe(carousel);
-            }
-
-            function scheduleKnown(){
-                observed.forEach(function(state, carousel){
-                    if (connected(carousel)) enqueue(carousel);
-                    else {
-                        if (state.observer) state.observer.disconnect();
-                        if (resizeObserver) resizeObserver.unobserve(carousel);
-                        observed.delete(carousel);
-                    }
-                });
-            }
-
-            window.addEventListener('resize', function(){
-                window.clearTimeout(resizeTimer);
-                resizeTimer = window.setTimeout(scheduleKnown, 150);
-            });
-            window.addEventListener('load', scheduleKnown);
-            if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleKnown);
-
-            function schedule(root){ collect(root).forEach(enqueue); }
-            function debounced(root){
-                collect(root).forEach(function(el){ watch(el); deferred.add(el); });
-                window.clearTimeout(timer);
-                timer = window.setTimeout(function(){
-                    deferred.forEach(enqueue);
-                    deferred.clear();
-                }, 150);
-            }
-
-            function visibility(root){
-                var result = { changed:0, desc:0, aiDesc:0 };
-                collect(root).forEach(function(carousel){
-                    var count = apply(carousel, false);
-                    result.changed += count.changed;
-                    result.desc += count.desc;
-                    result.aiDesc += count.aiDesc;
-                    enqueue(carousel);
-                });
-                return result;
-            }
-
-            return { collect:collect, cols:cols, schedule:schedule, debounced:debounced, visibility:visibility };
-        })();
-        // 2026-12-08 #2 E: 공통 스크립트 추가 (상품명/SKU/빈 영역/동적 높이)
-
         /* 아래 스크립트는 `이달의 추천 영역 컴포넌트 개선` 스크립트입니다. PF 컴포넌트 개선과 별개로 사용되며, 동시에 적용할 수 있습니다. */
-        // PFMonthly (공통 PFCardLayout 사용)
+        // PFMonthly (horizontal-only, namespaced — PFAdjust와 독립)
         // - 최초 1회: root 미지정 → 문서 내 모든 .cp-pf-carousel 순회
         // - 개별 실행: root = '.cp-pf-carousel.numX' 또는 해당 Element
         // - 이벤트: pfmonthly:exec:all + 6개 개별
@@ -18614,7 +18234,17 @@
             var DOC = document;
 
             // Utils
-            // 2026-12-08 #2 스크립트 수정 (공통 높이 유틸 사용)
+            function rectH(el){
+                var r = el ? el.getBoundingClientRect() : null;
+                return r ? Math.ceil(r.height || 0) : 0;
+            }
+            function isVisible(el){ return el && el.offsetParent !== null; }
+            function resetHeights(nodes){
+                for(var i = 0; i < nodes.length; i++){
+                    nodes[i].style.height = 'auto';
+                    nodes[i].style.removeProperty('min-height');
+                }
+            }
             function closestByClass(el, cls){
                 while(el && el !== DOC){
                     if(el.classList && el.classList.contains(cls)) return el;
@@ -18622,11 +18252,27 @@
                 }
                 return null;
             }
-            // 2026-12-08 #2 S: 스크립트 수정 (캐러셀 범위)
-            function collectCarousels(root){
-                return window.PFCardLayout.collect(root);
+            function resolveRoot(root){
+                if(!root) return null;
+                if(typeof root === 'string'){
+                    try{ return DOC.querySelector(root); }catch(e){ return null; }
+                }
+                return (root && root.querySelectorAll) ? root : null;
             }
-            // 2026-12-08 #2 E: 스크립트 수정 (캐러셀 범위)
+
+            // .cp-pf-carousel 수집
+            function collectCarousels(root){
+                var el = resolveRoot(root);
+
+                // 2026-12-08 #2 S: 스크립트 수정 (horizontal 범위)
+                if(root && !el) return [];
+                if(el && el.closest){
+                    var carousel = el.closest('.cp-pf-carousel');
+                    if(carousel) return carousel.getAttribute('data-display-type') === 'horizontal' ? [carousel] : [];
+                }
+                return Array.prototype.slice.call((el || DOC).querySelectorAll('.cp-pf-carousel[data-display-type="horizontal"]'));
+                // 2026-12-08 #2 E: 스크립트 수정 (horizontal 범위)
+            }
 
             // ========== Namespace ==========
 
@@ -18637,14 +18283,291 @@
             PM.Init  = PM.Init  || {};
             PM.Exec  = PM.Exec  || {};
 
-            // 2026-12-08 #2 S: 스크립트 수정 (공통 그룹/높이 호출)
+            // 2026-12-08 #2 S: 스크립트 추가 (상품명/SKU/빈 영역 보정)
+            var PM_row_areaSelectors = [
+                '.pf-product-card__ai-subs', '.pf-product__price-desc',
+                '.pf-product-card__point-wrap', '.purchase__desc', '.ai-subs__desc'
+            ];
+            var PM_row_titleSelector = '.txt-area .title';
+            var PM_row_observers = new WeakMap();
+
+            function PM_row_slides(wrap){
+                return Array.prototype.filter.call(wrap.children, function(slide){
+                    return slide.classList.contains('swiper-slide') && !slide.hidden &&
+                        !slide.classList.contains('is-hidden') && !slide.classList.contains('hidden') &&
+                        window.getComputedStyle(slide).display !== 'none';
+                });
+            }
+
+            function PM_row_fields(slides, selector){
+                var nodes = [];
+                slides.forEach(function(slide){
+                    Array.prototype.push.apply(nodes, slide.querySelectorAll(selector));
+                });
+                return nodes;
+            }
+
+            function PM_row_hasText(el){
+                if (!el || el.hidden || el.classList.contains('hidden')) return false;
+                return /[^\s\u200B-\u200D\uFEFF]/.test(el.textContent || '');
+            }
+
+            function PM_row_restore(el, property){
+                var state = el._pfHeightAreaStyles;
+                var old = state && state[property];
+                if (!old) return;
+                if (el.style.getPropertyValue(property) === old.applied &&
+                    el.style.getPropertyPriority(property) === '') {
+                    if (old.value) el.style.setProperty(property, old.value, old.priority);
+                    else el.style.removeProperty(property);
+                }
+                delete state[property];
+            }
+
+            function PM_row_set(el, property, value){
+                var state = el._pfHeightAreaStyles || (el._pfHeightAreaStyles = {});
+                if (!state[property]) {
+                    state[property] = {
+                        value:el.style.getPropertyValue(property),
+                        priority:el.style.getPropertyPriority(property)
+                    };
+                }
+                if (el.style.getPropertyValue(property) !== value || el.style.getPropertyPriority(property)) {
+                    el.style.setProperty(property, value);
+                }
+                state[property].applied = el.style.getPropertyValue(property);
+            }
+
+            function PM_row_updateAreas(group){
+                PM_row_areaSelectors.forEach(function(selector){
+                    var areas = PM_row_fields(group, selector);
+                    areas.forEach(function(el){
+                        PM_row_restore(el, 'display');
+                        PM_row_restore(el, 'visibility');
+                    });
+                    var hasValue = areas.some(function(el){
+                        return PM_row_hasText(el) && window.getComputedStyle(el).display !== 'none';
+                    });
+                    areas.forEach(function(el){
+                        if (!hasValue) {
+                            PM_row_set(el, 'display', 'none');
+                        } else if (!PM_row_hasText(el)) {
+                            if (el.hidden || window.getComputedStyle(el).display === 'none') {
+                                PM_row_set(el, 'display', /point-wrap|ai-subs$/.test(selector) ? 'flex' : 'block');
+                            }
+                            PM_row_set(el, 'visibility', 'hidden');
+                        }
+                    });
+                });
+            }
+
+            function PM_row_alignTitles(group){
+                var titles = PM_row_fields(group, PM_row_titleSelector);
+                var links = PM_row_fields(group, PM_row_titleSelector + ' > a');
+                var skus = PM_row_fields(group, PM_row_titleSelector + ' .sku-code');
+                function reset(nodes){
+                    nodes.forEach(function(el){
+                        PM_row_restore(el, 'display');
+                        PM_row_set(el, 'height', 'auto');
+                        PM_row_set(el, 'min-height', '0px');
+                    });
+                }
+                function equalize(nodes){
+                    var max = 0;
+                    nodes.forEach(function(el){
+                        if (isVisible(el)) max = Math.max(max, el.offsetHeight);
+                    });
+                    if (!max) return;
+                    nodes.forEach(function(el){
+                        if (!isVisible(el)) return;
+                        var css = window.getComputedStyle(el), height = max;
+                        if (css.boxSizing !== 'border-box') {
+                            ['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].forEach(function(key){
+                                height -= parseFloat(css[key]) || 0;
+                            });
+                        }
+                        PM_row_set(el, 'min-height', Math.max(0, height) + 'px');
+                    });
+                }
+                reset(titles);
+                reset(links);
+                reset(skus);
+                skus.forEach(function(el){
+                    if (!PM_row_hasText(el)) PM_row_set(el, 'display', 'none');
+                });
+                equalize(links);
+                equalize(skus);
+                equalize(titles);
+            }
+
+            function PM_row_watch(carousel){
+                if (!window.MutationObserver || PM_row_observers.has(carousel)) return;
+                var scheduled = false;
+                var observer = new MutationObserver(function(records){
+                    var changed = records.some(function(record){
+                        var el = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+                        if (!el) return false;
+                        if (record.type === 'attributes') {
+                            if (record.attributeName === 'data-use-tag' || record.attributeName === 'hidden') return true;
+                            var selectors = PM_row_areaSelectors.join(',') + ',.sku-code,.swiper-slide';
+                            if (record.attributeName === 'class') {
+                                if (!el.matches(selectors)) return false;
+                                var old = (record.oldValue || '').split(/\s+/);
+                                return ['hidden','is-hidden'].some(function(name){
+                                    return (old.indexOf(name) !== -1) !== el.classList.contains(name);
+                                });
+                            }
+                            if (record.attributeName === 'style' &&
+                                el.matches('.swiper-slide,.pf-category-panel,.pf-category-list,.swiper-wrapper')) {
+                                var before = (record.oldValue || '').match(/(?:^|;)\s*display\s*:\s*([^;]+)/i);
+                                return (before ? before[1].trim() : '') !== el.style.getPropertyValue('display');
+                            }
+                            return false;
+                        }
+                        if (record.type === 'characterData') return !!el.closest('.swiper-slide');
+                        return !!el.closest('.swiper-wrapper,.pf-category-panel,.pf-category-list') ||
+                            Array.prototype.some.call(record.addedNodes, function(node){
+                                return node.nodeType === 1 && (node.matches('.swiper-wrapper,.swiper-slide') ||
+                                    !!node.querySelector('.swiper-wrapper,.swiper-slide'));
+                            });
+                    });
+                    if (!changed || scheduled) return;
+                    scheduled = true;
+                    setTimeout(function(){
+                        scheduled = false;
+                        if (document.documentElement.contains(carousel)) PM.Run.adjustHeights(carousel);
+                    }, 0);
+                });
+                observer.observe(carousel, { subtree:true, childList:true, characterData:true,
+                    attributes:true, attributeOldValue:true, attributeFilter:['class','hidden','style','data-use-tag'] });
+                PM_row_observers.set(carousel, observer);
+            }
+            // 2026-12-08 #2 E: 스크립트 추가 (상품명/SKU/빈 영역 보정)
+
+            // ========== 1. hideOffTags ==========
+            // 전체 슬라이드에서 off 태그/빈 타이틀 태그 행 숨김
             PM.Exec.hideOffTags = function(root){
-                var result = window.PFCardLayout.visibility(root);
-                return { ok:true, action:'hideOffTags', changed:result.changed, cols:0 };
+                var carousels = collectCarousels(root);
+                if(!carousels.length) return { ok:true, action:'hideOffTags', changed:0, cols:0 };
+
+                var changed = 0;
+                function isEmpty(el){
+                    if(!el) return true;
+                    var t = el.textContent;
+                    return !t || t.replace(/\s+/g, '') === '';
+                }
+
+                for(var c = 0; c < carousels.length; c++){
+                    var wrap = carousels[c].querySelector('.swiper-wrapper');
+                    if(!wrap) continue;
+
+                    var slides = PM_row_slides(wrap); // 2026-12-08 #2 스크립트 수정 (노출 슬라이드)
+                    if(!slides.length) continue;
+
+                    // 이전 hidden 원복
+                    var prevRows = wrap.querySelectorAll('.pf-product-card__row.hidden');
+                    for(var r = 0; r < prevRows.length; r++) prevRows[r].classList.remove('hidden');
+                    var prevTags = wrap.querySelectorAll('.pf-product-card__title-inner-tag.hidden');
+                    for(var t = 0; t < prevTags.length; t++) prevTags[t].classList.remove('hidden');
+
+                    // 전체 슬라이드를 하나의 그룹으로 처리 (horizontal)
+
+                    // A) 모든 슬라이드에 data-use-tag="off" → row 숨김
+                    var allOff = true;
+                    for(var i = 0; i < slides.length; i++){
+                        if(!slides[i].querySelector('[data-use-tag="off"]')){ allOff = false; break; }
+                    }
+                    if(allOff){
+                        for(var a = 0; a < slides.length; a++){
+                            var row = null;
+                            var tagEl = slides[a].querySelector('[data-use-tag]');
+                            if(tagEl) row = closestByClass(tagEl, 'pf-product-card__row');
+                            if(!row) row = slides[a].querySelector('.pf-product-card__row');
+                            if(row && !row.classList.contains('hidden')){ row.classList.add('hidden'); changed++; }
+                        }
+                    }
+
+                    // B) 모든 title-inner-tag가 비어있으면 → 숨김
+                    var allEmpty = true;
+                    for(var b = 0; b < slides.length; b++){
+                        var tt = slides[b].querySelector('.pf-product-card__title-inner-tag');
+                        if(tt && !isEmpty(tt)){ allEmpty = false; break; }
+                    }
+                    if(allEmpty){
+                        for(var d = 0; d < slides.length; d++){
+                            var tag2 = slides[d].querySelector('.pf-product-card__title-inner-tag');
+                            if(tag2 && !tag2.classList.contains('hidden')){ tag2.classList.add('hidden'); changed++; }
+                        }
+                    }
+                }
+
+                return { ok:true, action:'hideOffTags', changed:changed, cols:0 };
             };
 
-            PM.Run._doAdjustHeights = window.PFCardLayout.schedule;
-            PM.Run._doAdjustHeightsDebounced = window.PFCardLayout.debounced;
+            // ========== 2. adjustHeights ==========
+            // 캐러셀 내 .js-adjust-height 높이 통일
+            (function(){
+                var SEL = '.js-adjust-height';
+                var _timer = null;
+                var DEBOUNCE = 150;
+
+                function apply(root){
+                    var carousels = collectCarousels(root);
+                    for(var c = 0; c < carousels.length; c++){
+                        // 2026-12-08 #2 S: 스크립트 추가 (horizontal 상품명/빈 영역)
+                        var carousel = carousels[c];
+                        var wrap = carousel.querySelector('.swiper-wrapper');
+                        if (!wrap) continue;
+                        PM_row_watch(carousel);
+                        if (!isVisible(wrap)) continue;
+                        var slides = PM_row_slides(wrap);
+                        PM.Exec.hideOffTags(carousel);
+                        PM_row_updateAreas(slides);
+                        PM_row_alignTitles(slides);
+                        var containers = PM_row_fields(slides, SEL);
+                        // 2026-12-08 #2 E: 스크립트 추가 (horizontal 상품명/빈 영역)
+                        if(!containers.length) continue;
+                        resetHeights(containers);
+
+                        var maxH = 0, h;
+                        for(var i = 0; i < containers.length; i++){
+                            if(!isVisible(containers[i])) continue;
+                            h = rectH(containers[i]);
+                            if(h > maxH) maxH = h;
+                        }
+                        if(maxH > 0){
+                            for(var j = 0; j < containers.length; j++){
+                                if(!isVisible(containers[j])) continue;
+                                containers[j].style.height = maxH + 'px';
+                            }
+                        }
+                    }
+                }
+
+                function run(root){
+                    if(typeof requestAnimationFrame === 'function'){
+                        requestAnimationFrame(function(){ apply(root); });
+                    } else {
+                        setTimeout(function(){ apply(root); }, 16);
+                    }
+                }
+                function runDebounced(root){
+                    if(_timer) clearTimeout(_timer);
+                    _timer = setTimeout(function(){ run(root); }, DEBOUNCE);
+                }
+
+                // 리사이즈 시 자동 재계산 (전역 1회 등록)
+                window.addEventListener('resize', function(){ runDebounced(null); });
+                // 2026-12-08 #2 S: 스크립트 추가 (웹폰트 로딩 후 높이)
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(function(){ run(null); });
+                }
+                // 2026-12-08 #2 E: 스크립트 추가 (웹폰트 로딩 후 높이)
+
+                PM.Run._doAdjustHeights = run;
+                PM.Run._doAdjustHeightsDebounced = runDebounced;
+            })();
+
             PM.Exec.adjustHeights = function(root){
                 PM.Run._doAdjustHeights(root || null);
                 return { ok:true, action:'adjustHeights', scheduled:true };
@@ -18654,7 +18577,6 @@
                 PM.Run._doAdjustHeightsDebounced(root || null);
                 return { ok:true, action:'adjustHeightsDebounced', scheduled:true };
             };
-            // 2026-12-08 #2 E: 스크립트 수정 (공통 그룹/높이 호출)
 
             // ========== 3. bindTooltips ==========
             // 가격 툴팁 토글 (접근성 포함)
@@ -19382,8 +19304,7 @@
             // ========== 5. initHorizontalSwipers ==========
             // 가로형 스와이퍼 초기화
             PM.Exec.initHorizontalSwipers = function(root){
-                // 2026-12-08 #2 스크립트 수정 (horizontal 대상)
-                var containers = window.PFCardLayout.collect(root, 'horizontal');
+                var containers = collectCarousels(root);
                 if(!containers.length) return { ok:true, action:'initHorizontalSwipers', initialized:0 };
 
                 var _uid = 0;
@@ -19395,15 +19316,14 @@
                     var swiperEl = container.querySelector('.swiper-container');
                     if(!swiperEl) continue;
 
-                    // 2026-12-08 #2 S: 스크립트 수정 (AJAX Swiper 재사용)
+                    // 2026-12-08 #2 S: 스크립트 수정 (기존 Swiper 갱신)
                     if (swiperEl.swiper && !swiperEl.swiper.destroyed &&
                         typeof swiperEl.swiper.update === 'function') {
                         swiperEl.swiper.update();
-                        window.PFCardLayout.schedule(container);
                         continue;
                     }
+                    // 2026-12-08 #2 E: 스크립트 수정 (기존 Swiper 갱신)
                     container.removeAttribute('data-swiper-initialized');
-                    // 2026-12-08 #2 E: 스크립트 수정 (AJAX Swiper 재사용)
 
                     if (!swiperEl.id || swiperEl.id === '') {
                         swiperEl.id = getUniqueId();
@@ -19440,10 +19360,23 @@
                 return { ok:true, action:'initHorizontalSwipers', initialized:inited };
             };
 
+            // ========== 6. updateAISubsHidden ==========
+            // AI 구독 영역 .ai-subs__desc display:none 처리
             // 2026-12-08 #2 S: 스크립트 수정 (AI 구독 설명문)
             PM.Exec.updateAISubsHidden = function(root){
-                var result = window.PFCardLayout.visibility(root);
-                return { ok:true, action:'updateAISubsHidden', processedDesc:result.aiDesc, cols:0 };
+                var carousels = collectCarousels(root);
+                var processedDesc = 0;
+                for(var c = 0; c < carousels.length; c++){
+                    var wrap = carousels[c].querySelector('.swiper-wrapper');
+                    if(!wrap) continue;
+                    var slides = PM_row_slides(wrap);
+                    PM_row_updateAreas(slides);
+                    PM_row_watch(carousels[c]);
+                    processedDesc += PM_row_fields(slides, '.ai-subs__desc').filter(function(el){
+                        return el.style.display === 'none';
+                    }).length;
+                }
+                return { ok:true, action:'updateAISubsHidden', processedDesc:processedDesc, cols:0 };
             };
             // 2026-12-08 #2 E: 스크립트 수정 (AI 구독 설명문)
 
@@ -19527,7 +19460,9 @@
         
             // Utils (prefixed)
             function PFAdjust_isMobile(){ return (window.matchMedia && window.matchMedia('(max-width:801px)').matches) ? true : false; }
-            // 2026-12-08 #2 스크립트 수정 (공통 높이 유틸 사용)
+            function PFAdjust_rectH(el){ var r = el ? el.getBoundingClientRect() : null; return r ? Math.ceil(r.height || 0) : 0; }
+            function PFAdjust_visible(el){ return el && el.offsetParent !== null; }
+            function PFAdjust_resetHeights(nodes){ for (var i=0;i<nodes.length;i++){ nodes[i].style.height = 'auto'; nodes[i].style.removeProperty('min-height'); } }
             function PFAdjust_closestByClass(el, cls){
                 while (el && el !== document) {
                     if (el.classList && el.classList.contains(cls)) return el;
@@ -19535,15 +19470,75 @@
                 }
                 return null;
             }
-            // 2026-12-08 #2 S: 스크립트 수정 (공통 열수/캐러셀 범위)
+            function PFAdjust_resolveRoot(root){
+                if (!root) return null;
+                if (typeof root === 'string'){
+                    try{ return document.querySelector(root); }catch(e){ return null; }
+                }
+                if (root && root.querySelectorAll) return root;
+                return null;
+            }
+    
+            // 공용 브레이크포인트 열수 계산 유틸
+            // 2026-12-08 S: 스크립트 수정 (반응형 열수)
             function PFAdjust_getCols(){
-                return window.PFCardLayout.cols();
+                if (window.matchMedia) {
+                    if (window.matchMedia('(max-width: 800px)').matches) return 2;
+                    if (window.matchMedia('(max-width: 802px)').matches) return 3;
+                    return 4;
+                }
+                var w = window.innerWidth || document.documentElement.clientWidth || 0;
+                return w <= 800 ? 2 : (w <= 802 ? 3 : 4);
             }
+            // 2026-12-08 E: 스크립트 수정 (반응형 열수)
+    
+            // root(선택자/요소/없음)를 받아 .cp-pf-carousel 리스트 수집
+            // - displayType: 'vertical'|'horizontal'|null
+            // - 개별 실행: root가 정확히 .cp-pf-carousel 이면 그 요소만(조건 일치 시)
+            // - 최초 1회/미지정: 문서 전역에서 모두 수집(조건 필터 유지)
             function PFAdjust_collectCarousels(root, displayType){
-                return window.PFCardLayout.collect(root, displayType);
+                var list = [];
+                var el = PFAdjust_resolveRoot(root);
+                // 2026-12-08 #2 S: 스크립트 수정 (root 범위)
+                if (root && !el) return list;
+                if (el && el.closest) el = el.closest('.cp-pf-carousel') || el;
+                // 2026-12-08 #2 E: 스크립트 수정 (root 범위)
+        
+                function matchType(node){
+                    if (!displayType) return true;
+                    var dt = node.getAttribute('data-display-type');
+                    return dt === displayType;
+                }
+        
+                // 1) 개별 실행: root가 정확히 캐러셀 요소인 경우 → 자신 1개만
+                if (el && el.getAttribute){
+                    var isCarousel = (el.classList && el.classList.contains('cp-pf-carousel'));
+                    if (isCarousel){
+                        if (matchType(el)) list.push(el);
+                        return list;
+                    }
+                }
+        
+                // 2) 루트 내부 검색(루트가 요소인 경우)
+                if (el && el.querySelectorAll){
+                    var sel = '.cp-pf-carousel';
+                    var nodes = el.querySelectorAll(sel);
+                    var i;
+                    for (i=0;i<nodes.length;i++){
+                        if (matchType(nodes[i])) list.push(nodes[i]);
+                    }
+                    return list; // 2026-12-08 #2 스크립트 수정 (root 범위)
+                }
+        
+                // 3) 루트가 없으면 문서 전역
+                var all = document.querySelectorAll('.cp-pf-carousel');
+                var j;
+                for (j=0;j<all.length;j++){
+                    if (matchType(all[j])) list.push(all[j]);
+                }
+                return list;
             }
-            // 2026-12-08 #2 E: 스크립트 수정 (공통 열수/캐러셀 범위)
-
+        
             // 네임스페이스
             window.PFAdjust = window.PFAdjust || {};
             PFAdjust.Run   = PFAdjust.Run   || {};
@@ -19551,25 +19546,431 @@
             PFAdjust.Init  = PFAdjust.Init  || {};
             PFAdjust.Exec  = PFAdjust.Exec  || {};
         
-            // 2026-12-08 #2 S: 스크립트 수정 (공통 그룹/높이 호출)
+            // 2026-12-08 #2 S: 스크립트 추가 (상품명/SKU/빈 영역 보정)
+            var PFAdjust_row_areaSelectors = [
+                '.pf-product-card__ai-subs', '.pf-product__price-desc',
+                '.pf-product-card__point-wrap', '.purchase__desc', '.ai-subs__desc'
+            ];
+            var PFAdjust_row_titleSelector = '.txt-area .title';
+            var PFAdjust_row_observers = new WeakMap();
+
+            function PFAdjust_getVisibleSlides(wrap){
+                return Array.prototype.filter.call(wrap.children, function(slide){
+                    return slide.classList.contains('swiper-slide') && !slide.hidden &&
+                        !slide.classList.contains('is-hidden') && !slide.classList.contains('hidden') &&
+                        window.getComputedStyle(slide).display !== 'none';
+                });
+            }
+
+            function PFAdjust_row_fields(slides, selector){
+                var nodes = [];
+                slides.forEach(function(slide){
+                    Array.prototype.push.apply(nodes, slide.querySelectorAll(selector));
+                });
+                return nodes;
+            }
+
+            function PFAdjust_row_hasText(el){
+                if (!el || el.hidden || el.classList.contains('hidden')) return false;
+                return /[^\s\u200B-\u200D\uFEFF]/.test(el.textContent || '');
+            }
+
+            function PFAdjust_row_restore(el, property){
+                var state = el._pfHeightAreaStyles;
+                var old = state && state[property];
+                if (!old) return;
+                if (el.style.getPropertyValue(property) === old.applied &&
+                    el.style.getPropertyPriority(property) === '') {
+                    if (old.value) el.style.setProperty(property, old.value, old.priority);
+                    else el.style.removeProperty(property);
+                }
+                delete state[property];
+            }
+
+            function PFAdjust_row_set(el, property, value){
+                var state = el._pfHeightAreaStyles || (el._pfHeightAreaStyles = {});
+                if (!state[property]) {
+                    state[property] = {
+                        value:el.style.getPropertyValue(property),
+                        priority:el.style.getPropertyPriority(property)
+                    };
+                }
+                if (el.style.getPropertyValue(property) !== value || el.style.getPropertyPriority(property)) {
+                    el.style.setProperty(property, value);
+                }
+                state[property].applied = el.style.getPropertyValue(property);
+            }
+
+            function PFAdjust_row_updateAreas(group){
+                PFAdjust_row_areaSelectors.forEach(function(selector){
+                    var areas = PFAdjust_row_fields(group, selector);
+                    areas.forEach(function(el){
+                        PFAdjust_row_restore(el, 'display');
+                        PFAdjust_row_restore(el, 'visibility');
+                    });
+                    var hasValue = areas.some(function(el){
+                        return PFAdjust_row_hasText(el) && window.getComputedStyle(el).display !== 'none';
+                    });
+                    areas.forEach(function(el){
+                        if (!hasValue) {
+                            PFAdjust_row_set(el, 'display', 'none');
+                        } else if (!PFAdjust_row_hasText(el)) {
+                            if (el.hidden || window.getComputedStyle(el).display === 'none') {
+                                PFAdjust_row_set(el, 'display', /point-wrap|ai-subs$/.test(selector) ? 'flex' : 'block');
+                            }
+                            PFAdjust_row_set(el, 'visibility', 'hidden');
+                        }
+                    });
+                });
+            }
+
+            function PFAdjust_row_alignTitles(group){
+                var titles = PFAdjust_row_fields(group, PFAdjust_row_titleSelector);
+                var links = PFAdjust_row_fields(group, PFAdjust_row_titleSelector + ' > a');
+                var skus = PFAdjust_row_fields(group, PFAdjust_row_titleSelector + ' .sku-code');
+                function reset(nodes){
+                    nodes.forEach(function(el){
+                        PFAdjust_row_restore(el, 'display');
+                        PFAdjust_row_set(el, 'height', 'auto');
+                        PFAdjust_row_set(el, 'min-height', '0px');
+                    });
+                }
+                function equalize(nodes){
+                    var max = 0;
+                    nodes.forEach(function(el){
+                        if (PFAdjust_visible(el)) max = Math.max(max, el.offsetHeight);
+                    });
+                    if (!max) return;
+                    nodes.forEach(function(el){
+                        if (!PFAdjust_visible(el)) return;
+                        var css = window.getComputedStyle(el), height = max;
+                        if (css.boxSizing !== 'border-box') {
+                            ['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].forEach(function(key){
+                                height -= parseFloat(css[key]) || 0;
+                            });
+                        }
+                        PFAdjust_row_set(el, 'min-height', Math.max(0, height) + 'px');
+                    });
+                }
+                reset(titles);
+                reset(links);
+                reset(skus);
+                skus.forEach(function(el){
+                    if (!PFAdjust_row_hasText(el)) PFAdjust_row_set(el, 'display', 'none');
+                });
+                equalize(links);
+                equalize(skus);
+                equalize(titles);
+            }
+
+            function PFAdjust_row_watch(carousel){
+                if (!window.MutationObserver || PFAdjust_row_observers.has(carousel)) return;
+                var scheduled = false;
+                var observer = new MutationObserver(function(records){
+                    var changed = records.some(function(record){
+                        var el = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+                        if (!el) return false;
+                        if (record.type === 'attributes') {
+                            if (record.attributeName === 'data-use-tag' || record.attributeName === 'hidden') return true;
+                            var selectors = PFAdjust_row_areaSelectors.join(',') + ',.sku-code,.swiper-slide';
+                            if (record.attributeName === 'class') {
+                                if (!el.matches(selectors)) return false;
+                                var old = (record.oldValue || '').split(/\s+/);
+                                return ['hidden','is-hidden'].some(function(name){
+                                    return (old.indexOf(name) !== -1) !== el.classList.contains(name);
+                                });
+                            }
+                            if (record.attributeName === 'style' &&
+                                el.matches('.swiper-slide,.pf-category-panel,.pf-category-list,.swiper-wrapper')) {
+                                var before = (record.oldValue || '').match(/(?:^|;)\s*display\s*:\s*([^;]+)/i);
+                                return (before ? before[1].trim() : '') !== el.style.getPropertyValue('display');
+                            }
+                            return false;
+                        }
+                        if (record.type === 'characterData') return !!el.closest('.swiper-slide');
+                        return !!el.closest('.swiper-wrapper,.pf-category-panel,.pf-category-list') ||
+                            Array.prototype.some.call(record.addedNodes, function(node){
+                                return node.nodeType === 1 && (node.matches('.swiper-wrapper,.swiper-slide') ||
+                                    !!node.querySelector('.swiper-wrapper,.swiper-slide'));
+                            });
+                    });
+                    if (!changed || scheduled) return;
+                    scheduled = true;
+                    setTimeout(function(){
+                        scheduled = false;
+                        if (document.documentElement.contains(carousel)) PFAdjust.Run.adjustHeights(carousel);
+                    }, 0);
+                });
+                observer.observe(carousel, { subtree:true, childList:true, characterData:true,
+                    attributes:true, attributeOldValue:true, attributeFilter:['class','hidden','style','data-use-tag'] });
+                PFAdjust_row_observers.set(carousel, observer);
+            }
+            // 2026-12-08 #2 E: 스크립트 추가 (상품명/SKU/빈 영역 보정)
+
+            // 2026-12-08 #2 S: 스크립트 수정 (기존 행 단위 처리)
+            function PFAdjust_updateRowAreas(carousel, slides){
+                var cols = carousel.getAttribute('data-display-type') === 'vertical' ? PFAdjust_getCols() : slides.length;
+                if (!cols) return;
+                for (var i = 0; i < slides.length; i += cols) {
+                    PFAdjust_row_updateAreas(slides.slice(i, i + cols));
+                }
+                PFAdjust_row_watch(carousel);
+            }
+            // 2026-12-08 #2 E: 스크립트 수정 (기존 행 단위 처리)
+
+            // 1) 오프/오프 → hidden (exec)
+            // - vertical 캐러셀만 대상
             PFAdjust.Exec.hideOffTags = function(root){
-                var result = window.PFCardLayout.visibility(root);
-                return { ok:true, action:'hideOffTags', changed:result.changed, cols:0 };
+                var scope = PFAdjust_resolveRoot(root);
+                if (!scope) scope = document;
+
+                var carousels = PFAdjust_collectCarousels(scope, null);
+                if (!carousels.length) return { ok:true, action:'hideOffTags', changed:0, cols:0 };
+
+                var changed = 0;
+
+                function isEmptyText(el){
+                    if (!el) return true;
+                    var t = el.textContent;
+                    if (!t) return true;
+                    return t.replace(/\s+/g, '') === '';
+                }
+
+                for (var c=0; c<carousels.length; c++){
+                    var carousel = carousels[c];
+                    var wrap = carousel.querySelector('.swiper-wrapper');
+                    if (!wrap) continue;
+
+                    var slides = PFAdjust_getVisibleSlides(wrap); // 2026-12-08 #2 스크립트 수정 (노출 슬라이드)
+                    if (!slides.length) continue;
+
+                    // vertical이면 2/3/4열 그룹, 그 외(예: horizontal)는 전체를 1그룹으로
+                    var isVertical = carousel.getAttribute('data-display-type') === 'vertical';
+                    var cols = isVertical ? PFAdjust_getCols() : slides.length;
+
+                    // 이 함수가 붙인 hidden만 원복
+                    var prevRows = wrap.querySelectorAll('.pf-product-card__row.hidden');
+                    for (var r=0; r<prevRows.length; r++){
+                        prevRows[r].classList.remove('hidden');
+                    }
+                    var prevTitleTags = wrap.querySelectorAll('.pf-product-card__title-inner-tag.hidden');
+                    for (var t=0; t<prevTitleTags.length; t++){
+                        prevTitleTags[t].classList.remove('hidden');
+                    }
+
+                    // 그룹 단위 처리
+                    for (var i=0; i<slides.length; i+=cols){
+                        var groupSlides = [];
+                        for (var j=0; j<cols; j++){
+                            var s = slides[i+j];
+                            if (!s) break;
+                            groupSlides.push(s);
+                        }
+                        if (!groupSlides.length) continue;
+
+                        // A) data-use-tag="off"가 그룹 전체에 존재하면 → 해당 그룹의 pf-product-card__row hidden
+                        var allOff = true;
+                        for (var g=0; g<groupSlides.length; g++){
+                            if (!groupSlides[g].querySelector('[data-use-tag="off"]')) { allOff = false; break; }
+                        }
+                        if (allOff){
+                            for (var g2=0; g2<groupSlides.length; g2++){
+                                var row = null;
+                                var tagAny = groupSlides[g2].querySelector('[data-use-tag]');
+                                if (tagAny) row = PFAdjust_closestByClass(tagAny, 'pf-product-card__row');
+                                if (!row) row = groupSlides[g2].querySelector('.pf-product-card__row');
+                                if (row && !row.classList.contains('hidden')){
+                                    row.classList.add('hidden');
+                                    changed++;
+                                }
+                            }
+                        }
+
+                        // B) title-inner-tag가 그룹 전체에서 없거나/비어있으면 → 해당 그룹의 title-inner-tag hidden
+                        var allTitleEmpty = true;
+                        for (var g3=0; g3<groupSlides.length; g3++){
+                            var titleTag = groupSlides[g3].querySelector('.pf-product-card__title-inner-tag');
+                            if (titleTag && !isEmptyText(titleTag)) { allTitleEmpty = false; break; }
+                        }
+                        if (allTitleEmpty){
+                            for (var g4=0; g4<groupSlides.length; g4++){
+                                var tt = groupSlides[g4].querySelector('.pf-product-card__title-inner-tag');
+                                if (tt && !tt.classList.contains('hidden')){
+                                    tt.classList.add('hidden');
+                                    changed++;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                return { ok:true, action:'hideOffTags', changed:changed, cols:0 };
             };
 
-            PFAdjust.Run._doAdjustHeights = window.PFCardLayout.schedule;
-            PFAdjust.Run._doAdjustHeightsDebounced = window.PFCardLayout.debounced;
+            // 2) 높이 조정(≤801px vertical=2열 행별, 그 외 해당 root 내부 통일)
+            // - 내부 실행용 함수로 분리(재귀 방지)
+            (function(){
+                var CONTAINER_SEL = '.js-adjust-height';
+                var _timer = null;
+                var DEBOUNCE_MS = 150;
+    
+                // 2026-12-08 S: 스크립트 수정 (높이 보정)
+                function getGroupSize(){
+                    return PFAdjust_getCols();
+                }
+                // 2026-12-08 E: 스크립트 수정 (높이 보정)
+    
+                function maxHeightOf(list){
+                    var maxH = 0, i, el, h;
+                    for (i=0;i<list.length;i++){
+                        el = list[i];
+                        if (!PFAdjust_visible(el)) continue;
+                        h = PFAdjust_rectH(el);
+                        if (h > maxH) maxH = h;
+                    }
+                    return maxH;
+                }
+    
+                // vertical 캐러셀: 뷰포트 그룹 규칙(2/3/4)로 행별 높이 보정
+                function applyPerRow(carousels){
+                    var group = getGroupSize();
+    
+                    for (var c = 0; c < carousels.length; c++) {
+                        var carousel = carousels[c];
+                        var wrap = carousel.querySelector('.swiper-wrapper');
+                        if (!wrap) continue;
+    
+                        // 2026-12-08 #2 S: 스크립트 수정 (행별 높이 보정)
+                        PFAdjust_row_watch(carousel);
+                        if (!PFAdjust_visible(wrap)) continue;
+                        var slides = PFAdjust_getVisibleSlides(wrap);
+                        PFAdjust.Exec.hideOffTags(carousel);
+                        PFAdjust_updateRowAreas(carousel, slides);
+                        PFAdjust_resetHeights(wrap.querySelectorAll(CONTAINER_SEL));
+                        if (!slides.length) continue;
+                        // 2026-12-08 #2 E: 스크립트 수정 (행별 높이 보정)
+    
+                        for (var i = 0; i < slides.length; i += group) {
+                            // 2026-12-08 #2 스크립트 추가 (상품명/SKU 행별 높이)
+                            PFAdjust_row_alignTitles(slides.slice(i, i + group));
+                            var boxes = [];
+                            var g, e;
+    
+                            for (g = 0; g < group; g++) {
+                                var slide = slides[i + g];
+                                if (!slide) continue;
+                                var els = slide.querySelectorAll(CONTAINER_SEL);
+                                for (e = 0; e < els.length; e++) boxes.push(els[e]);
+                            }
+    
+                            PFAdjust_resetHeights(boxes);
+    
+                            var maxH = 0;
+                            for (var b = 0; b < boxes.length; b++) {
+                                if (!PFAdjust_visible(boxes[b])) continue;
+                                var h = PFAdjust_rectH(boxes[b]);
+                                if (h > maxH) maxH = h;
+                            }
+    
+                            if (maxH > 0) {
+                                for (var b2 = 0; b2 < boxes.length; b2++) {
+                                    if (!PFAdjust_visible(boxes[b2])) continue;
+                                    boxes[b2].style.height = maxH + 'px';
+                                }
+                            }
+                        }
+                    }
+                }
+    
+                // non-vertical(또는 기타) 캐러셀: 컨테이너 전체 통일
+                function applyGlobalIn(carousels){
+                    var ci;
+                    for (ci=0;ci<carousels.length;ci++){
+                        var scope = carousels[ci];
+                        // 2026-12-08 #2 S: 스크립트 추가 (horizontal 상품명/빈 영역)
+                        var wrap = scope.querySelector('.swiper-wrapper');
+                        if (!wrap) continue;
+                        PFAdjust_row_watch(scope);
+                        if (!PFAdjust_visible(wrap)) continue;
+                        var slides = PFAdjust_getVisibleSlides(wrap);
+                        PFAdjust.Exec.hideOffTags(scope);
+                        PFAdjust_updateRowAreas(scope, slides);
+                        PFAdjust_row_alignTitles(slides);
+                        var containers = PFAdjust_row_fields(slides, CONTAINER_SEL);
+                        // 2026-12-08 #2 E: 스크립트 추가 (horizontal 상품명/빈 영역)
+                        if (!containers.length) continue;
+                        PFAdjust_resetHeights(containers);
+    
+                        var i, maxH = 0, h;
+                        for (i=0;i<containers.length;i++){
+                            if (!PFAdjust_visible(containers[i])) continue;
+                            h = PFAdjust_rectH(containers[i]);
+                            if (h > maxH) maxH = h;
+                        }
+                        if (maxH > 0){
+                            for (i=0;i<containers.length;i++){
+                                if (!PFAdjust_visible(containers[i])) continue;
+                                containers[i].style.height = maxH + 'px';
+                            }
+                        }
+                    }
+                }
+    
+                function applyForRoot(root){
+                    var verticalTargets = PFAdjust_collectCarousels(root, 'vertical');
+                    var allTargets      = PFAdjust_collectCarousels(root, null);
+    
+                    var filteredOthers = [];
+                    var i;
+                    for (i=0;i<allTargets.length;i++){
+                        var dt = allTargets[i].getAttribute('data-display-type');
+                        if (dt !== 'vertical') filteredOthers.push(allTargets[i]);
+                    }
+    
+                    if (verticalTargets.length){
+                        applyPerRow(verticalTargets);
+                    }
+                    if (filteredOthers.length){
+                        applyGlobalIn(filteredOthers);
+                    }
+                }
+    
+                function _doAdjustHeights(root){
+                    if (typeof requestAnimationFrame === 'function'){
+                        requestAnimationFrame(function(){ applyForRoot(root); });
+                    } else {
+                        setTimeout(function(){ applyForRoot(root); }, 16);
+                    }
+                }
+                function _doAdjustHeightsDebounced(root){
+                    if (_timer) clearTimeout(_timer);
+                    _timer = setTimeout(function(){ _doAdjustHeights(root); }, DEBOUNCE_MS);
+                }
+    
+                // 2026-12-08 #2 S: 스크립트 수정 (리사이즈)
+                var verticalResizeTimer = null;
+                window.addEventListener('resize', function(){
+                    if (verticalResizeTimer) clearTimeout(verticalResizeTimer);
+                    verticalResizeTimer = setTimeout(function(){
+                        applyForRoot(null);
+                    }, DEBOUNCE_MS);
+                });
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(function(){ _doAdjustHeights(null); });
+                }
+                // 2026-12-08 #2 E: 스크립트 수정 (리사이즈)
+                PFAdjust.Run = PFAdjust.Run || {};
+                PFAdjust.Run._doAdjustHeights = _doAdjustHeights;
+                PFAdjust.Run._doAdjustHeightsDebounced = _doAdjustHeightsDebounced;
+            })();
+    
             PFAdjust.Exec.adjustHeights = function(root){
                 PFAdjust.Run._doAdjustHeights(root || null);
                 return { ok:true, action:'adjustHeights', scheduled:true };
             };
-            PFAdjust.Run.adjustHeights = PFAdjust.Exec.adjustHeights;
-            PFAdjust.Run.adjustHeightsDebounced = function(root){
-                PFAdjust.Run._doAdjustHeightsDebounced(root || null);
-                return { ok:true, action:'adjustHeightsDebounced', scheduled:true };
-            };
-            // 2026-12-08 #2 E: 스크립트 수정 (공통 그룹/높이 호출)
-
+            PFAdjust.Run.adjustHeights = function(root){ PFAdjust.Run._doAdjustHeights(root || null); return { ok:true, action:'adjustHeights', scheduled:true }; };
+            PFAdjust.Run.adjustHeightsDebounced = function(root){ PFAdjust.Run._doAdjustHeightsDebounced(root || null); return { ok:true, action:'adjustHeightsDebounced', scheduled:true }; };
+        
             // 3) 툴팁 바인딩(접근성 토글 포함) — 캐러셀별 동작
             // 2026-11-05 스크립트 수정 시작
             PFAdjust.Exec.bindTooltips = function(root) {
@@ -20461,15 +20862,14 @@
                     var swiperEl = container.querySelector('.swiper-container');
                     if(!swiperEl) continue;
 
-                    // 2026-12-08 #2 S: 스크립트 수정 (AJAX Swiper 재사용)
+                    // 2026-12-08 #2 S: 스크립트 수정 (기존 Swiper 갱신)
                     if (swiperEl.swiper && !swiperEl.swiper.destroyed &&
                         typeof swiperEl.swiper.update === 'function') {
                         swiperEl.swiper.update();
-                        window.PFCardLayout.schedule(container);
                         continue;
                     }
+                    // 2026-12-08 #2 E: 스크립트 수정 (기존 Swiper 갱신)
                     container.removeAttribute('data-swiper-initialized');
-                    // 2026-12-08 #2 E: 스크립트 수정 (AJAX Swiper 재사용)
 
                     if (!swiperEl.id || swiperEl.id === '') {
                         swiperEl.id = getUniqueId();
@@ -20510,10 +20910,27 @@
                 return { ok:true, action:'initHorizontalSwipers', initialized: inited };
             };
 
+            // KDP-137789 purchase__desc, updatePurchaseSubsHidden 변수,함수명 변경하였습니다. 변경된 이름으로 검색해주세요
+            // 8) AI 구독 영역 hidden 처리 — .purchase__desc 기준
+            // - vertical: 현재 해상도 열수(2/3/4)에 맞춰 행 단위 그룹으로 나눈 뒤
+            // - horizontal: 열수로 나누지 않고 해당 캐러셀의 모든 슬라이드를 한 그룹으로 처리
+            // 최종 동작:
+            // - 그룹 안의 모든 .purchase__desc 가 (1) 요소가 없거나, 또는 (2) hidden 클래스를 가지고 있거나, 또는 (3) 텍스트 내용이 공백뿐인 경우 → 그 그룹의 .purchase__desc 에 style="display:none" 추가
+            // vertical AI 구독/포인트는 행 단위로 처리
             // 2026-12-08 #2 S: 스크립트 수정 (구매 설명문)
             PFAdjust.Exec.updatePurchaseSubsHidden = function(root){
-                var result = window.PFCardLayout.visibility(root);
-                return { ok:true, action:'updatePurchaseSubsHidden', processedDesc:result.desc, cols:PFAdjust_getCols() };
+                var carousels = PFAdjust_collectCarousels(root, null);
+                var processedDesc = 0;
+                for (var c = 0; c < carousels.length; c++){
+                    var wrap = carousels[c].querySelector('.swiper-wrapper');
+                    if (!wrap) continue;
+                    var slides = PFAdjust_getVisibleSlides(wrap);
+                    PFAdjust_updateRowAreas(carousels[c], slides);
+                    processedDesc += PFAdjust_row_fields(slides, '.purchase__desc').filter(function(el){
+                        return el.style.display === 'none';
+                    }).length;
+                }
+                return { ok:true, action:'updatePurchaseSubsHidden', processedDesc:processedDesc, cols:PFAdjust_getCols() };
             };
             // 2026-12-08 #2 E: 스크립트 수정 (구매 설명문)
 
