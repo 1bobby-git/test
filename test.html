@@ -19326,7 +19326,7 @@
             }
     
             // 공용 브레이크포인트 열수 계산 유틸
-            // S: 스크립트 수정 (반응형 열수)
+            // 2026-12-08 S: 스크립트 수정 (반응형 열수)
             function PFAdjust_getCols(){
                 if (window.matchMedia) {
                     if (window.matchMedia('(max-width: 800px)').matches) return 2;
@@ -19336,7 +19336,7 @@
                 var w = window.innerWidth || document.documentElement.clientWidth || 0;
                 return w <= 800 ? 2 : (w <= 802 ? 3 : 4);
             }
-            // E: 스크립트 수정 (반응형 열수)
+            // 2026-12-08 E: 스크립트 수정 (반응형 열수)
     
             // root(선택자/요소/없음)를 받아 .cp-pf-carousel 리스트 수집
             // - displayType: 'vertical'|'horizontal'|null
@@ -19388,7 +19388,7 @@
             PFAdjust.Init  = PFAdjust.Init  || {};
             PFAdjust.Exec  = PFAdjust.Exec  || {};
         
-            // S: 스크립트 추가 (AI 구독/포인트 행 단위 처리)
+            // 2026-12-08 S: 스크립트 추가 (AI 구독/포인트 행 단위 처리)
             var PFAdjust_rowAreaDisplay = new WeakMap();
             var PFAdjust_rowAreaObservers = new WeakMap();
 
@@ -19464,7 +19464,7 @@
                     attributes:true, attributeOldValue:true, attributeFilter:['class','hidden'] });
                 PFAdjust_rowAreaObservers.set(carousel, observer);
             }
-            // E: 스크립트 추가 (AI 구독/포인트 행 단위 처리)
+            // 2026-12-08 E: 스크립트 추가 (AI 구독/포인트 행 단위 처리)
 
             // 1) 오프/오프 → hidden (exec)
             // - vertical 캐러셀만 대상
@@ -19562,11 +19562,11 @@
                 var _timer = null;
                 var DEBOUNCE_MS = 150;
     
-                // S: 스크립트 수정 (높이 보정)
+                // 2026-12-08 S: 스크립트 수정 (높이 보정)
                 function getGroupSize(){
                     return PFAdjust_getCols();
                 }
-                // E: 스크립트 수정 (높이 보정)
+                // 2026-12-08 E: 스크립트 수정 (높이 보정)
     
                 function maxHeightOf(list){
                     var maxH = 0, i, el, h;
@@ -19588,12 +19588,12 @@
                         var wrap = carousel.querySelector('.swiper-wrapper');
                         if (!wrap) continue;
     
-                        // S: 스크립트 수정 (행별 높이 보정)
+                        // 2026-12-08 S: 스크립트 수정 (행별 높이 보정)
                         var slides = PFAdjust_getVisibleSlides(wrap);
                         PFAdjust_updateRowAreas(carousel, slides);
                         PFAdjust_resetHeights(wrap.querySelectorAll(CONTAINER_SEL));
                         if (!slides.length) continue;
-                        // E: 스크립트 수정 (행별 높이 보정)
+                        // 2026-12-08 E: 스크립트 수정 (행별 높이 보정)
     
                         for (var i = 0; i < slides.length; i += group) {
                             var boxes = [];
@@ -19680,7 +19680,7 @@
                     _timer = setTimeout(function(){ _doAdjustHeights(root); }, DEBOUNCE_MS);
                 }
     
-                // S: 스크립트 추가 (리사이즈)
+                // 2026-12-08 S: 스크립트 추가 (리사이즈)
                 var verticalResizeTimer = null;
                 window.addEventListener('resize', function(){
                     if (verticalResizeTimer) clearTimeout(verticalResizeTimer);
@@ -19688,7 +19688,7 @@
                         applyPerRow(PFAdjust_collectCarousels(null, 'vertical'));
                     }, DEBOUNCE_MS);
                 });
-                // E: 스크립트 추가 (리사이즈)
+                // 2026-12-08 E: 스크립트 추가 (리사이즈)
                 PFAdjust.Run = PFAdjust.Run || {};
                 PFAdjust.Run._doAdjustHeights = _doAdjustHeights;
                 PFAdjust.Run._doAdjustHeightsDebounced = _doAdjustHeightsDebounced;
@@ -20723,11 +20723,11 @@
                     }
 
                     if (isVertical) {
-                        // S: 스크립트 수정 (행 단위 처리 호출)
+                        // 2026-12-08 S: 스크립트 수정 (행 단위 처리 호출)
                         var visibleSlides = PFAdjust_getVisibleSlides(wrap);
                         PFAdjust_updateRowAreas(carousel, visibleSlides);
                         slides = visibleSlides;
-                        // E: 스크립트 수정 (행 단위 처리 호출)
+                        // 2026-12-08 E: 스크립트 수정 (행 단위 처리 호출)
                         // vertical : 반응형 열수(2/3/4) 기준 행 단위 그룹 처리
                         var cols = baseCols;
                         for (i = 0; i < slides.length; i += cols) {
