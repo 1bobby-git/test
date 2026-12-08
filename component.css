@@ -1,4 +1,7 @@
 @charset "utf-8";
+/* 2026-12-08 리소스 경로 수정 (파일 전체 url() 한정)
+   AS-IS: /sec/static/ 상대경로 → 레포 호스트에서 리소스 로드 실패
+   TO-BE: https://www.samsung.com/sec/static/ 절대경로 사용 */
 
 /* COMMON TEXT */
 .bricsModule {margin:0 auto;}
@@ -50,15 +53,15 @@
 .swiper-pagination-bullet {border-radius:0; background:none; opacity:1;}
 /* COMMON UI */
 .crslSlider[data-arr-theme="circle"] .crslPrev::after,
-.halfSlider .halfPrev::after {background-image:url(/sec/static/_images/component/new/icon-arrw-prv-wht.svg);}
+.halfSlider .halfPrev::after {background-image:url(https://www.samsung.com/sec/static/_images/component/new/icon-arrw-prv-wht.svg);}
 .crslSlider[data-arr-theme="circle"] .crslNext::after,
-.halfSlider .halfNext::after {background-image:url(/sec/static/_images/component/new/icon-arrw-nxt-wht.svg);}
+.halfSlider .halfNext::after {background-image:url(https://www.samsung.com/sec/static/_images/component/new/icon-arrw-nxt-wht.svg);}
 .bricsModule .videoBtn {position:absolute; top:50%; left:50%; width:96px; height:96px; transform:translate(-50%, -50%);}
 .bricsModule .videoBtn::after {content:""; display:block; height:100%; background-position:center; background-size:100%; background-repeat: no-repeat; }
-.bricsModule .videoBtn[data-btn-color="wht"]::after {background-image:url(/sec/static/_images/component/new/icon-vdo-play-d-wht.svg);}
-.bricsModule .videoBtn[data-btn-color="wht"]:hover::after {background-image:url(/sec/static/_images/component/new/icon-vdo-play-h-wht.svg);}
-.bricsModule .videoBtn[data-btn-color="blk"]::after {background-image:url(/sec/static/_images/component/new/icon-vdo-play-d-blk.svg);}
-.bricsModule .videoBtn[data-btn-color="blk"]:hover::after {background-image:url(/sec/static/_images/component/new/icon-vdo-play-h-blk.svg);}
+.bricsModule .videoBtn[data-btn-color="wht"]::after {background-image:url(https://www.samsung.com/sec/static/_images/component/new/icon-vdo-play-d-wht.svg);}
+.bricsModule .videoBtn[data-btn-color="wht"]:hover::after {background-image:url(https://www.samsung.com/sec/static/_images/component/new/icon-vdo-play-h-wht.svg);}
+.bricsModule .videoBtn[data-btn-color="blk"]::after {background-image:url(https://www.samsung.com/sec/static/_images/component/new/icon-vdo-play-d-blk.svg);}
+.bricsModule .videoBtn[data-btn-color="blk"]:hover::after {background-image:url(https://www.samsung.com/sec/static/_images/component/new/icon-vdo-play-h-blk.svg);}
 .bricsModule .videoBox {position:absolute; inset:0;}
 .bricsModule .videoBox.videoHidden {opacity: 0; visibility: hidden;z-index: -1;}
 .bricsModule .videoBox video,
@@ -92,7 +95,7 @@
 .halfLayerPopup .halflayerClose[data-device="mo"],
 .crslLayerPopup .crsllayerClose[data-device="mo"] {display:none;}
 .halfLayerPopup .halflayerClose[data-device="pc"],
-.crslLayerPopup .crsllayerClose[data-device="pc"] {bottom:-56px; width:40px; height:40px; background:url(/sec/static/_images/component/new/icon-vdo-popup-close-pc.svg) center / 100% no-repeat; transform:translateX(-50%);}
+.crslLayerPopup .crsllayerClose[data-device="pc"] {bottom:-56px; width:40px; height:40px; background:url(https://www.samsung.com/sec/static/_images/component/new/icon-vdo-popup-close-pc.svg) center / 100% no-repeat; transform:translateX(-50%);}
 @media (max-width:1100px){
     .bricsModule .bricsHead[data-fontsize="veryLarge"] {font-size:4.7382vw; line-height:5.9850vw;}
     .bricsModule .bricsHead[data-fontsize="large"] {font-size:4.2394vw; line-height:5.3616vw;}
@@ -158,7 +161,7 @@
     .halfLayerPopup .popupVideoBoxMo,
     .crslLayerPopup .popupVideoBox {right:0; left:0;}
     .halfLayerPopup .halflayerClose[data-device="mo"],
-    .crslLayerPopup .crsllayerClose[data-device="mo"] {display:block; position:absolute; top:1.2469vw; right:1.2469vw; width:4.4888vw; height:4.4888vw; background:url(/sec/static/_images/component/new/icon-vdo-popup-close-mo.svg) center / 100% no-repeat;}
+    .crslLayerPopup .crsllayerClose[data-device="mo"] {display:block; position:absolute; top:1.2469vw; right:1.2469vw; width:4.4888vw; height:4.4888vw; background:url(https://www.samsung.com/sec/static/_images/component/new/icon-vdo-popup-close-mo.svg) center / 100% no-repeat;}
     .halfLayerPopup .halflayerClose[data-device="pc"],
     .crslLayerPopup .crsllayerClose[data-device="pc"] {display:none;}
 }
@@ -561,9 +564,9 @@
 .crslSlider[data-arr-theme="line"] .crslPrev::after {left:16px;}
 .crslSlider[data-arr-theme="line"] .crslNext::after {right:16px; transform:rotate(180deg) translateY(50%);}
 .crslSlider[data-arr-theme="line"] .crslPrev::after,
-.crslSlider[data-arr-theme="line"] .crslNext::after {background-image:url(/sec/static/_images/component/new/icon-arrw-line-d-blk.svg);}
+.crslSlider[data-arr-theme="line"] .crslNext::after {background-image:url(https://www.samsung.com/sec/static/_images/component/new/icon-arrw-line-d-blk.svg);}
 .crslSlider[data-arr-theme="line"] .crslPrev:hover::after,
-.crslSlider[data-arr-theme="line"] .crslNext:hover::after {background-image:url(/sec/static/_images/component/new/icon-arrw-line-h-blk.svg);}
+.crslSlider[data-arr-theme="line"] .crslNext:hover::after {background-image:url(https://www.samsung.com/sec/static/_images/component/new/icon-arrw-line-h-blk.svg);}
 .crslSlider .crslNavi[aria-disabled="true"] {display:none;}
 .crslSlider .crslPrev {left:0;}
 .crslSlider .crslNext {right:0;}
@@ -617,11 +620,11 @@
 .crslCtrl[data-ind-theme-pc="dot"][data-ind-color="blk"] .swiper-pagination-bullet-active::after,
 .crslCtrl[data-ind-theme-pc="line"][data-ind-color="blk"] .swiper-pagination-bullet-active::after {background-color:white;}
 .crslCtrl[data-ind-color="wht"] .crslPlayPause[data-play-status="play"],
-.crslCtrl[data-ind-color="gry"] .crslPlayPause[data-play-status="play"] {background-image:url(/sec/static/_images/component/new/icon-auto-pause-blk.svg);}
+.crslCtrl[data-ind-color="gry"] .crslPlayPause[data-play-status="play"] {background-image:url(https://www.samsung.com/sec/static/_images/component/new/icon-auto-pause-blk.svg);}
 .crslCtrl[data-ind-color="wht"] .crslPlayPause[data-play-status="stop"],
-.crslCtrl[data-ind-color="gry"] .crslPlayPause[data-play-status="stop"] {background-image:url(/sec/static/_images/component/new/icon-auto-play-blk.svg);}
-.crslCtrl[data-ind-color="blk"] .crslPlayPause[data-play-status="play"] {background-image:url(/sec/static/_images/component/new/icon-auto-pause-wht.svg);}
-.crslCtrl[data-ind-color="blk"] .crslPlayPause[data-play-status="stop"] {background-image:url(/sec/static/_images/component/new/icon-auto-play-wht.svg);}
+.crslCtrl[data-ind-color="gry"] .crslPlayPause[data-play-status="stop"] {background-image:url(https://www.samsung.com/sec/static/_images/component/new/icon-auto-play-blk.svg);}
+.crslCtrl[data-ind-color="blk"] .crslPlayPause[data-play-status="play"] {background-image:url(https://www.samsung.com/sec/static/_images/component/new/icon-auto-pause-wht.svg);}
+.crslCtrl[data-ind-color="blk"] .crslPlayPause[data-play-status="stop"] {background-image:url(https://www.samsung.com/sec/static/_images/component/new/icon-auto-play-wht.svg);}
 @media screen and (max-width:1100px) {
     .crslContainer .bricsTop {margin-bottom:2.9925vw;}
     .crslSlider .crslItem .crslHead,
@@ -699,7 +702,7 @@
 .faqList > li {border-bottom:1px solid #ddd;}
 .faqList > li:first-child {border-top:1px solid #ddd}
 .faqList .faqTitle {position:relative; padding:26px 50px 26px 0; width:100%; min-height:82px; text-align:left;}
-.faqList .faqTitle::after {content:""; position:absolute; top:50%; right:0; width:30px; height:30px; background:url(/sec/static/_images/component/new/icon_faq_arrow.svg) center / 100% no-repeat; transform:translateY(-50%);}
+.faqList .faqTitle::after {content:""; position:absolute; top:50%; right:0; width:30px; height:30px; background:url(https://www.samsung.com/sec/static/_images/component/new/icon_faq_arrow.svg) center / 100% no-repeat; transform:translateY(-50%);}
 .faqList .faqTitle._actv::after {transform:translateY(-50%) rotate(180deg);}
 .faqList .faqTitle > p {line-height:28px; font-size:24px; font-weight:bold;}
 .faqList .faqContent {display:none; margin-bottom:26px; padding:24px;}
@@ -734,7 +737,7 @@
 .faqWrap[data-text-color="white"] .faqList .faqDiscArea {color:#fff}
 .faqWrap[data-text-color="white"] .faqList .faqLink span {color:#fff;border-color:#fff}
 .faqWrap[data-text-color="white"] .faqList .faqLink svg {fill:#fff}
-.faqWrap[data-text-color="white"] .faqList .faqTitle::after {background-image:url(/sec/static/_images/component/new/icon_faq_arrow_white.svg)}
+.faqWrap[data-text-color="white"] .faqList .faqTitle::after {background-image:url(https://www.samsung.com/sec/static/_images/component/new/icon_faq_arrow_white.svg)}
 .faqWrap[data-text-color="white"] .faqTabBox .faqTab.active {border-color:#fff}
 .faqWrap[data-text-color="white"] .paging ul li a {color:#fff}
 .faqWrap[data-text-color="white"] .paging ul li a:hover, 
@@ -789,7 +792,7 @@
     .faqContainer .paging {display:none;}
     .faqContainer .moreBtn {display:block; margin-top:11.1111vw; text-align:center;}
     .faqContainer .moreBtn .moMore {padding-right:4.4444vw; padding-left:4.7222vw; min-width:31.6667vw; height:10vw; line-height:5.5556vw; font-size:3.8889vw; font-weight:bold; background-color:white; border:1px solid black; border-radius:5vw;}
-    .faqContainer .moreBtn .moMore::after {content:""; display:inline-block; margin-left:1.6667vw; width:4.4444vw; height:5vw; background:url(/sec/static/_images/component/new/icon_faq_more.svg) center no-repeat; vertical-align:text-bottom;}
+    .faqContainer .moreBtn .moMore::after {content:""; display:inline-block; margin-left:1.6667vw; width:4.4444vw; height:5vw; background:url(https://www.samsung.com/sec/static/_images/component/new/icon_faq_more.svg) center no-repeat; vertical-align:text-bottom;}
     .faqContainer .moreBtn .moMore > em {font-size:3.8889vw;}
 }
 @media screen and (max-width:360px) {
@@ -1072,7 +1075,7 @@
 .rvmp-cmpnt:not(.cp-feature-cards) .cta-line.hrztl .cta-undr {margin-top:11px; margin-bottom:8px;}
 .rvmp-cmpnt .cp-popup-video {display:none; position:fixed; inset:0; background-color:rgba(0,0,0,.9); z-index:120;}
 .rvmp-cmpnt .cp-popup-video .popup-innr {position:absolute; top:50%; left:50%; transform:translate(-50%, -50%);}
-.rvmp-cmpnt .cp-popup-video .close {position:absolute; top:24px; right:24px; width:36px; height:36px; background:url(/sec/static/_images/revamp/icon-vdo-popup-close.svg) center / 100% no-repeat; z-index:10;}
+.rvmp-cmpnt .cp-popup-video .close {position:absolute; top:24px; right:24px; width:36px; height:36px; background:url(https://www.samsung.com/sec/static/_images/revamp/icon-vdo-popup-close.svg) center / 100% no-repeat; z-index:10;}
 .rvmp-cmpnt .v-poster img {width:100%;}
 .rvmp-cmpnt .v-container {height:100%;}
 .rvmp-cmpnt .v-container video,
@@ -1405,7 +1408,7 @@
 .cp-feature-cards .vsl-area img {transition:transform 500ms cubic-bezier(.35, 0, .36, 1);}/* transform-origin:bottom left; */
 .cp-feature-cards .clickable:hover .vsl-area img,
 .cp-feature-cards .clickable:focus .vsl-area img {transform: scale(1.05);}/* 가이드 받아서 수정 필요 */
-.cp-feature-cards .cards-arrw {position:absolute; top:50%; width:40px; height:40px; background:url(/sec/static/_images/revamp/icon-rvmp-slider-arrw.svg) center / 100% no-repeat; z-index:10;}
+.cp-feature-cards .cards-arrw {position:absolute; top:50%; width:40px; height:40px; background:url(https://www.samsung.com/sec/static/_images/revamp/icon-rvmp-slider-arrw.svg) center / 100% no-repeat; z-index:10;}
 .cp-feature-cards .cards-prev {left:16px; transform:translateY(-50%) rotate(-180deg);}
 .cp-feature-cards .cards-next {right:16px; transform:translateY(-50%);}
 .cp-feature-cards .cards-arrw.swiper-button-disabled {opacity:.2;}
@@ -1711,7 +1714,7 @@
     .rvmp-cmpnt[class*="cp-carousel-"] .list-area .swiper-container {padding-top: var(--cpCarousel-gap-swiper);}
     .rvmp-cmpnt[class*="cp-carousel-"] .ctrl-area {z-index: 2; top: calc((var(--cpCarousel-size-picture) / 2) + var(--cpCarousel-gap-swiper) - 10px); bottom: unset; transform: translate(50%, 50%); margin-right: 0; padding: 0 8px; display: inline; width: 100%;}
     .rvmp-cmpnt[class*="cp-carousel-"] .ctrl-area .swiper-button-prev,
-    .rvmp-cmpnt[class*="cp-carousel-"] .ctrl-area .swiper-button-next {width: 20px; height: 20px;  border-radius: 50% 50%; border: 0; background: url('/sec/static/_images/revamp/icon-rvmp-slider-arrw.svg') center / 100% no-repeat;}
+    .rvmp-cmpnt[class*="cp-carousel-"] .ctrl-area .swiper-button-next {width: 20px; height: 20px;  border-radius: 50% 50%; border: 0; background: url('https://www.samsung.com/sec/static/_images/revamp/icon-rvmp-slider-arrw.svg') center / 100% no-repeat;}
     .rvmp-cmpnt[class*="cp-carousel-"] .ctrl-area .swiper-button-prev {position: absolute; left: 8px; transform: rotate(-180deg)}
     .rvmp-cmpnt[class*="cp-carousel-"] .ctrl-area .swiper-button-next {position: absolute; right: 8px;}
     .rvmp-cmpnt[class*="cp-carousel-"] .ctrl-area .swiper-button-disabled {background-color: #fff;}
@@ -2489,6 +2492,11 @@
 .rvmp-cmpnt.cp-pf-carousel .price-btn::after {content:'';display:block;width:16px;height:16px;background-position:50% 50%;background-size:contain;background-repeat:no-repeat;background-color:transparent;background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' data-name='Drop down' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' data-name='Ellipse 1321'/%3E%3Cpath fill='%23fff' d='M8 11.429 4.572 5.715h6.857Z' data-name='Polygon 10'/%3E%3C/svg%3E");transition:transform .3s cubic-bezier(0.2, 0, 0.1, 1)}
 .rvmp-cmpnt.cp-pf-carousel .price-btn[aria-checked="true"]::after {transform:rotate(-180deg);}
 .rvmp-cmpnt.cp-pf-carousel .price-btn[aria-expanded="true"] + .price-tooltip {display: block;}
+/* S: 2026-12-08 가격 툴팁 너비 개선
+   AS-IS: width:auto(콘텐츠 기반) / min-width:0 → 짧은 내용일 때 툴팁 축소
+   TO-BE: 가격 영역의 전체 너비를 최소 확보하되, 기존 JS의 화면/패널 최대 너비 및 긴 콘텐츠의 확장 동작 유지 */
+.rvmp-cmpnt.cp-pf-carousel .swiper-slide .pf-product__price-inner > .price-tooltip {min-width:min(100%, var(--pf-tooltip-max-width, calc(100vw - 24px)));}
+/* E: 2026-12-08 가격 툴팁 너비 개선 */
 .rvmp-cmpnt.cp-pf-carousel .pf-product-card__ai-subs {display:flex;gap:4px;flex-direction:column;margin-top:auto;}
 .rvmp-cmpnt.cp-pf-carousel .pf-product-card__ai-subs .ai-subs__title {height:18px;font-size:14px;font-weight:normal;letter-spacing:0;line-height:18px;}
 .rvmp-cmpnt.cp-pf-carousel .pf-product-card__ai-subs .ai-subs__price {position:relative;display:flex;gap:6px;flex-flow: wrap;height:23px;}
@@ -2524,7 +2532,7 @@
 .rvmp-cmpnt.cp-pf-carousel .pf-product-card__options .pf-option-selector .wrap-droplist {display:flex;align-items:center;justify-content:flex-end;min-width:45%;}
 .rvmp-cmpnt.cp-pf-carousel .pf-product-card__options .pf-option-selector .wrap-droplist .droplist {margin-top:10px;border-radius:8px;padding:8px 0;border-color:#ddd;box-shadow:0 4px 10px rgba(0, 0, 0, .2);}
 .rvmp-cmpnt.cp-pf-carousel .pf-product-card__options .pf-option-selector .wrap-droplist .droplist-button {width:fit-content;min-height: 18px;border:0;padding-right: 30px;font-weight:bold;font-size:14px;letter-spacing:0;line-height:16px;background:transparent;}
-.rvmp-cmpnt.cp-pf-carousel .pf-product-card__options .pf-option-selector .wrap-droplist .droplist-button:before {content: '';display: block;position: absolute;top: 50%;margin-top: -8px;right: 6px;width: 16px;height: 16px;background: url(/sec/static/_images/common/icon-drop-down-pd.svg) right center / contain no-repeat;}
+.rvmp-cmpnt.cp-pf-carousel .pf-product-card__options .pf-option-selector .wrap-droplist .droplist-button:before {content: '';display: block;position: absolute;top: 50%;margin-top: -8px;right: 6px;width: 16px;height: 16px;background: url(https://www.samsung.com/sec/static/_images/common/icon-drop-down-pd.svg) right center / contain no-repeat;}
 .rvmp-cmpnt.cp-pf-carousel .pf-product-card__options .pf-option-selector .wrap-droplist .droplist li {padding:0 15px;min-height:31px;}
 .rvmp-cmpnt.cp-pf-carousel .pf-product-card__options .pf-option-radio .option-radio-list {display:flex;flex-flow: wrap;justify-content:center;gap:6px;width:fit-content;margin:0 auto;}
 .rvmp-cmpnt.cp-pf-carousel .pf-product-card__options .pf-option-radio .radio-button {height:30px;padding: 0 8px;border:1px solid transparent;border-radius:4px;}
@@ -4320,10 +4328,10 @@
 
 /* auto rolling */
 .halfWrap.bricsModule .videoBtn {width: 36px; height: 36px; top: auto; bottom: 16px; right: 16px; left: auto; transform: none;}
-.halfWrap.bricsModule .videoBtn::after {background-image: url(/sec/static/_images/component/new/icon-vdo-play-wh.svg);}
-.halfWrap.bricsModule .videoBtn:hover::after {background-image: url(/sec/static/_images/component/new/icon-vdo-play-wh.svg);}
+.halfWrap.bricsModule .videoBtn::after {background-image: url(https://www.samsung.com/sec/static/_images/component/new/icon-vdo-play-wh.svg);}
+.halfWrap.bricsModule .videoBtn:hover::after {background-image: url(https://www.samsung.com/sec/static/_images/component/new/icon-vdo-play-wh.svg);}
 .halfWrap.bricsModule .halfCtrl .halfPlayBackCtrl {display: inline-flex;}
 .halfWrap.bricsModule .halfCtrl .halfPlayBack {width: 16px; height: 16px; background-repeat: no-repeat; background-size: contain;}
-.halfWrap.bricsModule .halfCtrl .halfPlayBack {background-image: url(/sec/static/_images/component/new/icon-bold-media-play-wh.svg);}
-.halfWrap.bricsModule .halfCtrl .halfPlayBack.halfPlayBackPlay {background-image: url(/sec/static/_images/component/new/icon-bold-media-play-wh.svg);}
-.halfWrap.bricsModule .halfCtrl .halfPlayBack.halfPlayBackPause {background-image: url(/sec/static/_images/component/new/icon-bold-media-pause-wh.svg);}
+.halfWrap.bricsModule .halfCtrl .halfPlayBack {background-image: url(https://www.samsung.com/sec/static/_images/component/new/icon-bold-media-play-wh.svg);}
+.halfWrap.bricsModule .halfCtrl .halfPlayBack.halfPlayBackPlay {background-image: url(https://www.samsung.com/sec/static/_images/component/new/icon-bold-media-play-wh.svg);}
+.halfWrap.bricsModule .halfCtrl .halfPlayBack.halfPlayBackPause {background-image: url(https://www.samsung.com/sec/static/_images/component/new/icon-bold-media-pause-wh.svg);}
