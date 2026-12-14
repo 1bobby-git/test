@@ -19499,9 +19499,59 @@
             function PFAdjust_collectCarousels(root, displayType){
                 var list = [];
                 var el = PFAdjust_resolveRoot(root);
+                // 2026-12-14 S: 스크립트 추가 (root 범위 진단 로그)
+                var debugEnabled = false;
+                var debugPrefix = '[PFAdjust_collectCarousels]';
+                try{ debugEnabled = window.PFAdjustDebug !== false; }catch(e){}
+                if (debugEnabled){
+                    try{
+                        PFAdjust_collectCarousels._debugCount = (PFAdjust_collectCarousels._debugCount || 0) + 1;
+                        debugPrefix = '[PFAdjust_collectCarousels #' + PFAdjust_collectCarousels._debugCount + ']';
+                    }catch(e){}
+                }
+                function debugSummary(value){
+                    try{
+                        if (value == null) return String(value);
+                        if (typeof value === 'string') return value;
+                        var name = value.nodeName || 'object';
+                        return name + (value.id ? '#' + value.id : '') +
+                            (typeof value.className === 'string' && value.className ? '.' + value.className.trim().replace(/\s+/g, '.') : '');
+                    }catch(e){ return '[summary unavailable]'; }
+                }
+                function debugLog(stage, details){
+                    if (!debugEnabled) return;
+                    try{
+                        if (typeof console !== 'undefined' && console.log){
+                            console.log(debugPrefix + ' ' + stage, details);
+                        }
+                    }catch(e){}
+                }
+                var debugStack = null;
+                if (debugEnabled){
+                    try{ debugStack = new Error().stack; }catch(e){}
+                    debugLog('start', {
+                        root:root, rootSummary:debugSummary(root), rootType:typeof root,
+                        resolvedEl:el, resolvedElSummary:debugSummary(el), displayType:displayType,
+                        returnEmpty:!!(root && !el), stack:debugStack
+                    });
+                }
+                // 2026-12-14 E: 스크립트 추가 (root 범위 진단 로그)
                 // 2026-12-08 #2 S: 스크립트 수정 (root 범위)
-                if (root && !el) return list;
-                if (el && el.closest) el = el.closest('.cp-pf-carousel') || el;
+                if (root && !el){
+                    // 2026-12-14 스크립트 추가 (진단 로그)
+                    if (debugEnabled) debugLog('return: unresolved root', {listLength:list.length});
+                    return list;
+                }
+                if (el && el.closest){
+                    var beforeClosest = el;
+                    el = el.closest('.cp-pf-carousel') || el;
+                    // 2026-12-14 스크립트 추가 (진단 로그)
+                    if (debugEnabled) debugLog('closest', {before:beforeClosest, beforeSummary:debugSummary(beforeClosest),
+                        after:el, afterSummary:debugSummary(el), changed:beforeClosest !== el});
+                }else{
+                    // 2026-12-14 스크립트 추가 (진단 로그)
+                    if (debugEnabled) debugLog('closest: skipped', {el:el, elSummary:debugSummary(el)});
+                }
                 // 2026-12-08 #2 E: 스크립트 수정 (root 범위)
         
                 function matchType(node){
@@ -19515,6 +19565,8 @@
                     var isCarousel = (el.classList && el.classList.contains('cp-pf-carousel'));
                     if (isCarousel){
                         if (matchType(el)) list.push(el);
+                        // 2026-12-14 스크립트 추가 (진단 로그)
+                        if (debugEnabled) debugLog('return: carousel root', {listLength:list.length, el:el, elSummary:debugSummary(el)});
                         return list;
                     }
                 }
@@ -19527,6 +19579,8 @@
                     for (i=0;i<nodes.length;i++){
                         if (matchType(nodes[i])) list.push(nodes[i]);
                     }
+                    // 2026-12-14 스크립트 추가 (진단 로그)
+                    if (debugEnabled) debugLog('return: descendants', {listLength:list.length, el:el, elSummary:debugSummary(el)});
                     return list; // 2026-12-08 #2 스크립트 수정 (root 범위)
                 }
         
@@ -19536,6 +19590,8 @@
                 for (j=0;j<all.length;j++){
                     if (matchType(all[j])) list.push(all[j]);
                 }
+                // 2026-12-14 스크립트 추가 (진단 로그)
+                if (debugEnabled) debugLog('return: document', {listLength:list.length});
                 return list;
             }
         
