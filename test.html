@@ -18422,9 +18422,13 @@
                             // 2026-12-15 S: 스크립트 수정 (상품 카드 행 display 변경 감지)
                             if (record.attributeName === 'style' &&
                                 el.matches('.swiper-slide,.pf-category-panel,.pf-category-list,.swiper-wrapper,.pf-product-card__row')) {
-                                // 2026-12-15 E: 스크립트 수정 (상품 카드 행 display 변경 감지)
                                 var before = (record.oldValue || '').match(/(?:^|;)\s*display\s*:\s*([^;]+)/i);
-                                return (before ? before[1].trim() : '') !== el.style.getPropertyValue('display');
+                                // 높이/여백 변경만으로 재실행되지 않도록 display 값과 우선순위만 비교
+                                var oldDisplay = before ? before[1].replace(/\s*!important\s*$/i, '').trim() : '';
+                                var oldPriority = before && /!important\s*$/i.test(before[1]) ? 'important' : '';
+                                return oldDisplay !== el.style.getPropertyValue('display') ||
+                                    oldPriority !== el.style.getPropertyPriority('display');
+                                // 2026-12-15 E: 스크립트 수정 (상품 카드 행 display 변경 감지)
                             }
                             return false;
                         }
@@ -18508,79 +18512,63 @@
                 return { ok:true, action:'hideOffTags', changed:changed, cols:0 };
             };
 
-            // 2026-12-15 S: 스크립트 추가 (상품 정보 시작 위치 및 전체 높이 보정)
+            // 2026-12-15 S: 스크립트 수정 (상품 정보 하단 기준 높이 보정)
             function PM_alignProductInfo(containers){
                 var items = [], maxBefore = 0, maxAfter = 0, maxH = 0;
-                var infoSelector = '.pf-product-card__row.product-info-wrap';
+                var selector = '.pf-product-card__row.product-info-wrap';
 
-                // 이전 보정값 복구 후 상품 정보 위/아래의 실제 높이를 측정
-                for (var i = 0; i < containers.length; i++) {
-                    var box = containers[i];
-                    PM_row_restore(box, 'padding-bottom');
-                    var rows = box.querySelectorAll(infoSelector);
-                    for (var j = 0; j < rows.length; j++) PM_row_restore(rows[j], 'margin-top');
+                function cssHeight(el, borderHeight){
+                    var css = window.getComputedStyle(el);
+                    if (css.boxSizing !== 'border-box') {
+                        ['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].forEach(function(key){
+                            borderHeight -= parseFloat(css[key]) || 0;
+                        });
+                    }
+                    return Math.max(0, borderHeight) + 'px';
                 }
-                for (var i = 0; i < containers.length; i++) {
-                    var box = containers[i];
-                    if (!isVisible(box)) continue;
+
+                // 이전 높이만 복원하고 기존 margin-top:auto 및 padding은 그대로 유지
+                containers.forEach(function(box){
+                    var rows = box.querySelectorAll(selector);
+                    for (var i = 0; i < rows.length; i++) PM_row_restore(rows[i], 'min-height');
+                });
+
+                // 자연 높이에서 상품 정보 위쪽과 하단 영역의 최대 높이를 각각 계산
+                containers.forEach(function(box){
+                    if (!isVisible(box)) return;
                     var rect = box.getBoundingClientRect();
-                    var css = window.getComputedStyle(box);
-                    var info = box.querySelector(infoSelector);
-                    var item = { box:box, height:rect.height, info:null,
-                        paddingBottom:parseFloat(css.paddingBottom) || 0 };
+                    var info = box.querySelector(selector);
+                    var item = { box:box, info:null };
                     maxH = Math.max(maxH, rect.height);
                     if (info && isVisible(info)) {
+                        var infoRect = info.getBoundingClientRect();
+                        var before = Math.max(0, infoRect.top - rect.top);
                         item.info = info;
-                        item.before = Math.max(0, info.getBoundingClientRect().top - rect.top);
-                        item.after = Math.max(0, rect.height - item.before);
-                        item.marginTop = parseFloat(window.getComputedStyle(info).marginTop) || 0;
-                        maxBefore = Math.max(maxBefore, item.before);
+                        item.infoHeight = infoRect.height;
+                        item.after = Math.max(0, rect.height - before);
+                        maxBefore = Math.max(maxBefore, before);
                         maxAfter = Math.max(maxAfter, item.after);
                     }
                     items.push(item);
-                }
+                });
 
-                // 각 영역의 최댓값을 합산해 전체 높이와 상품 정보 시작 위치를 함께 보정
                 var targetH = Math.ceil(Math.max(maxH, maxBefore + maxAfter));
                 if (!targetH) return;
-                items.forEach(function(item){
-                    if (!item.info) return;
-                    PM_row_set(item.info, 'margin-top', (item.marginTop + maxBefore - item.before) + 'px');
-                });
-                items.forEach(function(item){
-                    if (!item.info) return;
-                    // 인접 행의 margin 상쇄가 있는 경우 실제 위치를 확인한 뒤 추가 보정
-                    var gap = maxBefore - (item.info.getBoundingClientRect().top - item.box.getBoundingClientRect().top);
-                    if (gap > 0.1) {
-                        var margin = parseFloat(window.getComputedStyle(item.info).marginTop) || 0;
-                        var prev = item.info.previousElementSibling;
-                        while (prev && window.getComputedStyle(prev).display === 'none') prev = prev.previousElementSibling;
-                        var prevMargin = prev ? parseFloat(window.getComputedStyle(prev).marginBottom) || 0 : 0;
-                        PM_row_set(item.info, 'margin-top', (Math.max(margin, prevMargin) + gap) + 'px');
-                    }
-                });
 
-                // 남은 공간은 하단 여백에 반영하여 flex 자동 배치로 시작 위치가 밀리지 않게 함
+                // 상품 정보 높이를 하단 영역의 최댓값에 맞춰 auto margin으로 시작 위치 정렬
+                // 높이 계산을 먼저 끝낸 뒤 스타일을 일괄 적용하여 레이아웃 재계산 최소화
                 items.forEach(function(item){
-                    item.naturalH = item.box.getBoundingClientRect().height;
-                    targetH = Math.max(targetH, Math.ceil(item.naturalH));
-                });
-                items.forEach(function(item){
-                    if (!item.info) return;
-                    PM_row_set(item.box, 'padding-bottom', (item.paddingBottom + Math.max(0, targetH - item.naturalH)) + 'px');
-                });
-                items.forEach(function(item){
-                    var css = window.getComputedStyle(item.box);
-                    var height = targetH;
-                    if (css.boxSizing !== 'border-box') {
-                        ['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].forEach(function(key){
-                            height -= parseFloat(css[key]) || 0;
-                        });
+                    if (item.info && maxAfter > item.after) {
+                        item.infoMinHeight = cssHeight(item.info, item.infoHeight + maxAfter - item.after);
                     }
-                    item.box.style.height = Math.max(0, height) + 'px';
+                    item.boxHeight = cssHeight(item.box, targetH);
+                });
+                items.forEach(function(item){
+                    if (item.infoMinHeight) PM_row_set(item.info, 'min-height', item.infoMinHeight);
+                    if (item.box.style.height !== item.boxHeight) item.box.style.height = item.boxHeight;
                 });
             }
-            // 2026-12-15 E: 스크립트 추가 (상품 정보 시작 위치 및 전체 높이 보정)
+            // 2026-12-15 E: 스크립트 수정 (상품 정보 하단 기준 높이 보정)
 
             // ========== 2. adjustHeights ==========
             // 캐러셀 내 .js-adjust-height 높이 통일
@@ -19568,59 +19556,9 @@
             function PFAdjust_collectCarousels(root, displayType){
                 var list = [];
                 var el = PFAdjust_resolveRoot(root);
-                // 2026-12-14 S: 스크립트 추가 (root 범위 진단 로그)
-                var debugEnabled = false;
-                var debugPrefix = '[PFAdjust_collectCarousels]';
-                try{ debugEnabled = window.PFAdjustDebug !== false; }catch(e){}
-                if (debugEnabled){
-                    try{
-                        PFAdjust_collectCarousels._debugCount = (PFAdjust_collectCarousels._debugCount || 0) + 1;
-                        debugPrefix = '[PFAdjust_collectCarousels #' + PFAdjust_collectCarousels._debugCount + ']';
-                    }catch(e){}
-                }
-                function debugSummary(value){
-                    try{
-                        if (value == null) return String(value);
-                        if (typeof value === 'string') return value;
-                        var name = value.nodeName || 'object';
-                        return name + (value.id ? '#' + value.id : '') +
-                            (typeof value.className === 'string' && value.className ? '.' + value.className.trim().replace(/\s+/g, '.') : '');
-                    }catch(e){ return '[summary unavailable]'; }
-                }
-                function debugLog(stage, details){
-                    if (!debugEnabled) return;
-                    try{
-                        if (typeof console !== 'undefined' && console.log){
-                            console.log(debugPrefix + ' ' + stage, details);
-                        }
-                    }catch(e){}
-                }
-                var debugStack = null;
-                if (debugEnabled){
-                    try{ debugStack = new Error().stack; }catch(e){}
-                    debugLog('start', {
-                        root:root, rootSummary:debugSummary(root), rootType:typeof root,
-                        resolvedEl:el, resolvedElSummary:debugSummary(el), displayType:displayType,
-                        returnEmpty:!!(root && !el), stack:debugStack
-                    });
-                }
-                // 2026-12-14 E: 스크립트 추가 (root 범위 진단 로그)
                 // 2026-12-08 #2 S: 스크립트 수정 (root 범위)
-                if (root && !el){
-                    // 2026-12-14 스크립트 추가 (진단 로그)
-                    if (debugEnabled) debugLog('return: unresolved root', {listLength:list.length});
-                    return list;
-                }
-                if (el && el.closest){
-                    var beforeClosest = el;
-                    el = el.closest('.cp-pf-carousel') || el;
-                    // 2026-12-14 스크립트 추가 (진단 로그)
-                    if (debugEnabled) debugLog('closest', {before:beforeClosest, beforeSummary:debugSummary(beforeClosest),
-                        after:el, afterSummary:debugSummary(el), changed:beforeClosest !== el});
-                }else{
-                    // 2026-12-14 스크립트 추가 (진단 로그)
-                    if (debugEnabled) debugLog('closest: skipped', {el:el, elSummary:debugSummary(el)});
-                }
+                if (root && !el) return list;
+                if (el && el.closest) el = el.closest('.cp-pf-carousel') || el;
                 // 2026-12-08 #2 E: 스크립트 수정 (root 범위)
         
                 function matchType(node){
@@ -19634,8 +19572,6 @@
                     var isCarousel = (el.classList && el.classList.contains('cp-pf-carousel'));
                     if (isCarousel){
                         if (matchType(el)) list.push(el);
-                        // 2026-12-14 스크립트 추가 (진단 로그)
-                        if (debugEnabled) debugLog('return: carousel root', {listLength:list.length, el:el, elSummary:debugSummary(el)});
                         return list;
                     }
                 }
@@ -19648,8 +19584,6 @@
                     for (i=0;i<nodes.length;i++){
                         if (matchType(nodes[i])) list.push(nodes[i]);
                     }
-                    // 2026-12-14 스크립트 추가 (진단 로그)
-                    if (debugEnabled) debugLog('return: descendants', {listLength:list.length, el:el, elSummary:debugSummary(el)});
                     return list; // 2026-12-08 #2 스크립트 수정 (root 범위)
                 }
         
@@ -19659,8 +19593,6 @@
                 for (j=0;j<all.length;j++){
                     if (matchType(all[j])) list.push(all[j]);
                 }
-                // 2026-12-14 스크립트 추가 (진단 로그)
-                if (debugEnabled) debugLog('return: document', {listLength:list.length});
                 return list;
             }
         
@@ -19810,9 +19742,13 @@
                             // 2026-12-15 S: 스크립트 수정 (상품 카드 행 display 변경 감지)
                             if (record.attributeName === 'style' &&
                                 el.matches('.swiper-slide,.pf-category-panel,.pf-category-list,.swiper-wrapper,.pf-product-card__row')) {
-                                // 2026-12-15 E: 스크립트 수정 (상품 카드 행 display 변경 감지)
                                 var before = (record.oldValue || '').match(/(?:^|;)\s*display\s*:\s*([^;]+)/i);
-                                return (before ? before[1].trim() : '') !== el.style.getPropertyValue('display');
+                                // 높이/여백 변경만으로 재실행되지 않도록 display 값과 우선순위만 비교
+                                var oldDisplay = before ? before[1].replace(/\s*!important\s*$/i, '').trim() : '';
+                                var oldPriority = before && /!important\s*$/i.test(before[1]) ? 'important' : '';
+                                return oldDisplay !== el.style.getPropertyValue('display') ||
+                                    oldPriority !== el.style.getPropertyPriority('display');
+                                // 2026-12-15 E: 스크립트 수정 (상품 카드 행 display 변경 감지)
                             }
                             return false;
                         }
@@ -19936,79 +19872,63 @@
                 return { ok:true, action:'hideOffTags', changed:changed, cols:0 };
             };
 
-            // 2026-12-15 S: 스크립트 추가 (상품 정보 시작 위치 및 전체 높이 보정)
+            // 2026-12-15 S: 스크립트 수정 (상품 정보 하단 기준 높이 보정)
             function PFAdjust_alignProductInfo(containers){
                 var items = [], maxBefore = 0, maxAfter = 0, maxH = 0;
-                var infoSelector = '.pf-product-card__row.product-info-wrap';
+                var selector = '.pf-product-card__row.product-info-wrap';
 
-                // 이전 보정값 복구 후 상품 정보 위/아래의 실제 높이를 측정
-                for (var i = 0; i < containers.length; i++) {
-                    var box = containers[i];
-                    PFAdjust_row_restore(box, 'padding-bottom');
-                    var rows = box.querySelectorAll(infoSelector);
-                    for (var j = 0; j < rows.length; j++) PFAdjust_row_restore(rows[j], 'margin-top');
+                function cssHeight(el, borderHeight){
+                    var css = window.getComputedStyle(el);
+                    if (css.boxSizing !== 'border-box') {
+                        ['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].forEach(function(key){
+                            borderHeight -= parseFloat(css[key]) || 0;
+                        });
+                    }
+                    return Math.max(0, borderHeight) + 'px';
                 }
-                for (var i = 0; i < containers.length; i++) {
-                    var box = containers[i];
-                    if (!PFAdjust_visible(box)) continue;
+
+                // 이전 높이만 복원하고 기존 margin-top:auto 및 padding은 그대로 유지
+                containers.forEach(function(box){
+                    var rows = box.querySelectorAll(selector);
+                    for (var i = 0; i < rows.length; i++) PFAdjust_row_restore(rows[i], 'min-height');
+                });
+
+                // 자연 높이에서 상품 정보 위쪽과 하단 영역의 최대 높이를 각각 계산
+                containers.forEach(function(box){
+                    if (!PFAdjust_visible(box)) return;
                     var rect = box.getBoundingClientRect();
-                    var css = window.getComputedStyle(box);
-                    var info = box.querySelector(infoSelector);
-                    var item = { box:box, height:rect.height, info:null,
-                        paddingBottom:parseFloat(css.paddingBottom) || 0 };
+                    var info = box.querySelector(selector);
+                    var item = { box:box, info:null };
                     maxH = Math.max(maxH, rect.height);
                     if (info && PFAdjust_visible(info)) {
+                        var infoRect = info.getBoundingClientRect();
+                        var before = Math.max(0, infoRect.top - rect.top);
                         item.info = info;
-                        item.before = Math.max(0, info.getBoundingClientRect().top - rect.top);
-                        item.after = Math.max(0, rect.height - item.before);
-                        item.marginTop = parseFloat(window.getComputedStyle(info).marginTop) || 0;
-                        maxBefore = Math.max(maxBefore, item.before);
+                        item.infoHeight = infoRect.height;
+                        item.after = Math.max(0, rect.height - before);
+                        maxBefore = Math.max(maxBefore, before);
                         maxAfter = Math.max(maxAfter, item.after);
                     }
                     items.push(item);
-                }
+                });
 
-                // 각 영역의 최댓값을 합산해 전체 높이와 상품 정보 시작 위치를 함께 보정
                 var targetH = Math.ceil(Math.max(maxH, maxBefore + maxAfter));
                 if (!targetH) return;
-                items.forEach(function(item){
-                    if (!item.info) return;
-                    PFAdjust_row_set(item.info, 'margin-top', (item.marginTop + maxBefore - item.before) + 'px');
-                });
-                items.forEach(function(item){
-                    if (!item.info) return;
-                    // 인접 행의 margin 상쇄가 있는 경우 실제 위치를 확인한 뒤 추가 보정
-                    var gap = maxBefore - (item.info.getBoundingClientRect().top - item.box.getBoundingClientRect().top);
-                    if (gap > 0.1) {
-                        var margin = parseFloat(window.getComputedStyle(item.info).marginTop) || 0;
-                        var prev = item.info.previousElementSibling;
-                        while (prev && window.getComputedStyle(prev).display === 'none') prev = prev.previousElementSibling;
-                        var prevMargin = prev ? parseFloat(window.getComputedStyle(prev).marginBottom) || 0 : 0;
-                        PFAdjust_row_set(item.info, 'margin-top', (Math.max(margin, prevMargin) + gap) + 'px');
-                    }
-                });
 
-                // 남은 공간은 하단 여백에 반영하여 flex 자동 배치로 시작 위치가 밀리지 않게 함
+                // 상품 정보 높이를 하단 영역의 최댓값에 맞춰 auto margin으로 시작 위치 정렬
+                // 높이 계산을 먼저 끝낸 뒤 스타일을 일괄 적용하여 레이아웃 재계산 최소화
                 items.forEach(function(item){
-                    item.naturalH = item.box.getBoundingClientRect().height;
-                    targetH = Math.max(targetH, Math.ceil(item.naturalH));
-                });
-                items.forEach(function(item){
-                    if (!item.info) return;
-                    PFAdjust_row_set(item.box, 'padding-bottom', (item.paddingBottom + Math.max(0, targetH - item.naturalH)) + 'px');
-                });
-                items.forEach(function(item){
-                    var css = window.getComputedStyle(item.box);
-                    var height = targetH;
-                    if (css.boxSizing !== 'border-box') {
-                        ['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].forEach(function(key){
-                            height -= parseFloat(css[key]) || 0;
-                        });
+                    if (item.info && maxAfter > item.after) {
+                        item.infoMinHeight = cssHeight(item.info, item.infoHeight + maxAfter - item.after);
                     }
-                    item.box.style.height = Math.max(0, height) + 'px';
+                    item.boxHeight = cssHeight(item.box, targetH);
+                });
+                items.forEach(function(item){
+                    if (item.infoMinHeight) PFAdjust_row_set(item.info, 'min-height', item.infoMinHeight);
+                    if (item.box.style.height !== item.boxHeight) item.box.style.height = item.boxHeight;
                 });
             }
-            // 2026-12-15 E: 스크립트 추가 (상품 정보 시작 위치 및 전체 높이 보정)
+            // 2026-12-15 E: 스크립트 수정 (상품 정보 하단 기준 높이 보정)
 
             // 2) 높이 조정(≤801px vertical=2열 행별, 그 외 해당 root 내부 통일)
             // - 내부 실행용 함수로 분리(재귀 방지)
