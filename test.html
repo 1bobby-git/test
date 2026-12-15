@@ -18264,14 +18264,12 @@
             function collectCarousels(root){
                 var el = resolveRoot(root);
 
-                // 2026-12-08 #2 S: 스크립트 수정 (horizontal 범위)
                 if(root && !el) return [];
                 if(el && el.closest){
                     var carousel = el.closest('.cp-pf-carousel');
                     if(carousel) return carousel.getAttribute('data-display-type') === 'horizontal' ? [carousel] : [];
                 }
                 return Array.prototype.slice.call((el || DOC).querySelectorAll('.cp-pf-carousel[data-display-type="horizontal"]'));
-                // 2026-12-08 #2 E: 스크립트 수정 (horizontal 범위)
             }
 
             // ========== Namespace ==========
@@ -18283,7 +18281,6 @@
             PM.Init  = PM.Init  || {};
             PM.Exec  = PM.Exec  || {};
 
-            // 2026-12-08 #2 S: 스크립트 추가 (상품명/SKU/빈 영역 보정)
             var PM_row_areaSelectors = [
                 '.pf-product-card__ai-subs', '.pf-product__price-desc',
                 '.pf-product-card__point-wrap', '.purchase__desc', '.ai-subs__desc'
@@ -18450,7 +18447,6 @@
                     attributes:true, attributeOldValue:true, attributeFilter:['class','hidden','style','data-use-tag'] });
                 PM_row_observers.set(carousel, observer);
             }
-            // 2026-12-08 #2 E: 스크립트 추가 (상품명/SKU/빈 영역 보정)
 
             // ========== 1. hideOffTags ==========
             // 전체 슬라이드에서 off 태그/빈 타이틀 태그 행 숨김
@@ -18469,7 +18465,7 @@
                     var wrap = carousels[c].querySelector('.swiper-wrapper');
                     if(!wrap) continue;
 
-                    var slides = PM_row_slides(wrap); // 2026-12-08 #2 스크립트 수정 (노출 슬라이드)
+                    var slides = PM_row_slides(wrap);
                     if(!slides.length) continue;
 
                     // 이전 hidden 원복
@@ -18580,7 +18576,6 @@
                 function apply(root){
                     var carousels = collectCarousels(root);
                     for(var c = 0; c < carousels.length; c++){
-                        // 2026-12-08 #2 S: 스크립트 추가 (horizontal 상품명/빈 영역)
                         var carousel = carousels[c];
                         var wrap = carousel.querySelector('.swiper-wrapper');
                         if (!wrap) continue;
@@ -18591,7 +18586,6 @@
                         PM_row_updateAreas(slides);
                         PM_row_alignTitles(slides);
                         var containers = PM_row_fields(slides, SEL);
-                        // 2026-12-08 #2 E: 스크립트 추가 (horizontal 상품명/빈 영역)
                         if(!containers.length) continue;
                         resetHeights(containers);
 
@@ -18615,11 +18609,9 @@
 
                 // 리사이즈 시 자동 재계산 (전역 1회 등록)
                 window.addEventListener('resize', function(){ runDebounced(null); });
-                // 2026-12-08 #2 S: 스크립트 추가 (웹폰트 로딩 후 높이)
                 if (document.fonts && document.fonts.ready) {
                     document.fonts.ready.then(function(){ run(null); });
                 }
-                // 2026-12-08 #2 E: 스크립트 추가 (웹폰트 로딩 후 높이)
 
                 PM.Run._doAdjustHeights = run;
                 PM.Run._doAdjustHeightsDebounced = runDebounced;
@@ -18638,7 +18630,6 @@
             // ========== 3. bindTooltips ==========
             // 가격 툴팁 토글 (접근성 포함)
             // KDP-141665 26번 PM.Exec.bindTooltips = function(root) 전체 수정
-            // 2026-11-05 스크립트 수정 시작
             PM.Exec.bindTooltips = function(root) {
                 var state = PM.Run;
                 var prefix = 'pfmonthly-price-tooltip-';
@@ -18957,7 +18948,6 @@
                 }
                 return { ok: true, action: 'bindTooltips', bound: boundCount };
             };
-            // 2026-11-05 스크립트 수정 끝
 
             // ========== 4. initTabs ==========
             // 메인탭/서브탭/필터/CTA 초기화 + 가로스크롤
@@ -19373,13 +19363,11 @@
                     var swiperEl = container.querySelector('.swiper-container');
                     if(!swiperEl) continue;
 
-                    // 2026-12-08 #2 S: 스크립트 수정 (기존 Swiper 갱신)
                     if (swiperEl.swiper && !swiperEl.swiper.destroyed &&
                         typeof swiperEl.swiper.update === 'function') {
                         swiperEl.swiper.update();
                         continue;
                     }
-                    // 2026-12-08 #2 E: 스크립트 수정 (기존 Swiper 갱신)
                     container.removeAttribute('data-swiper-initialized');
 
                     if (!swiperEl.id || swiperEl.id === '') {
@@ -19419,7 +19407,6 @@
 
             // ========== 6. updateAISubsHidden ==========
             // AI 구독 영역 .ai-subs__desc display:none 처리
-            // 2026-12-08 #2 S: 스크립트 수정 (AI 구독 설명문)
             PM.Exec.updateAISubsHidden = function(root){
                 var carousels = collectCarousels(root);
                 var processedDesc = 0;
@@ -19435,7 +19422,6 @@
                 }
                 return { ok:true, action:'updateAISubsHidden', processedDesc:processedDesc, cols:0 };
             };
-            // 2026-12-08 #2 E: 스크립트 수정 (AI 구독 설명문)
 
             // ========== 내부 통합 실행 ==========
             function _runAll(root){
@@ -19537,7 +19523,6 @@
             }
     
             // 공용 브레이크포인트 열수 계산 유틸
-            // 2026-12-08 S: 스크립트 수정 (반응형 열수)
             function PFAdjust_getCols(){
                 if (window.matchMedia) {
                     if (window.matchMedia('(max-width: 800px)').matches) return 2;
@@ -19547,7 +19532,6 @@
                 var w = window.innerWidth || document.documentElement.clientWidth || 0;
                 return w <= 800 ? 2 : (w <= 802 ? 3 : 4);
             }
-            // 2026-12-08 E: 스크립트 수정 (반응형 열수)
     
             // root(선택자/요소/없음)를 받아 .cp-pf-carousel 리스트 수집
             // - displayType: 'vertical'|'horizontal'|null
@@ -19556,10 +19540,8 @@
             function PFAdjust_collectCarousels(root, displayType){
                 var list = [];
                 var el = PFAdjust_resolveRoot(root);
-                // 2026-12-08 #2 S: 스크립트 수정 (root 범위)
                 if (root && !el) return list;
                 if (el && el.closest) el = el.closest('.cp-pf-carousel') || el;
-                // 2026-12-08 #2 E: 스크립트 수정 (root 범위)
         
                 function matchType(node){
                     if (!displayType) return true;
@@ -19584,7 +19566,7 @@
                     for (i=0;i<nodes.length;i++){
                         if (matchType(nodes[i])) list.push(nodes[i]);
                     }
-                    return list; // 2026-12-08 #2 스크립트 수정 (root 범위)
+                    return list;
                 }
         
                 // 3) 루트가 없으면 문서 전역
@@ -19603,7 +19585,6 @@
             PFAdjust.Init  = PFAdjust.Init  || {};
             PFAdjust.Exec  = PFAdjust.Exec  || {};
         
-            // 2026-12-08 #2 S: 스크립트 추가 (상품명/SKU/빈 영역 보정)
             var PFAdjust_row_areaSelectors = [
                 '.pf-product-card__ai-subs', '.pf-product__price-desc',
                 '.pf-product-card__point-wrap', '.purchase__desc', '.ai-subs__desc'
@@ -19770,9 +19751,7 @@
                     attributes:true, attributeOldValue:true, attributeFilter:['class','hidden','style','data-use-tag'] });
                 PFAdjust_row_observers.set(carousel, observer);
             }
-            // 2026-12-08 #2 E: 스크립트 추가 (상품명/SKU/빈 영역 보정)
 
-            // 2026-12-08 #2 S: 스크립트 수정 (기존 행 단위 처리)
             function PFAdjust_updateRowAreas(carousel, slides){
                 var cols = carousel.getAttribute('data-display-type') === 'vertical' ? PFAdjust_getCols() : slides.length;
                 if (!cols) return;
@@ -19781,7 +19760,6 @@
                 }
                 PFAdjust_row_watch(carousel);
             }
-            // 2026-12-08 #2 E: 스크립트 수정 (기존 행 단위 처리)
 
             // 1) 오프/오프 → hidden (exec)
             // - vertical 캐러셀만 대상
@@ -19806,7 +19784,7 @@
                     var wrap = carousel.querySelector('.swiper-wrapper');
                     if (!wrap) continue;
 
-                    var slides = PFAdjust_getVisibleSlides(wrap); // 2026-12-08 #2 스크립트 수정 (노출 슬라이드)
+                    var slides = PFAdjust_getVisibleSlides(wrap);
                     if (!slides.length) continue;
 
                     // vertical이면 2/3/4열 그룹, 그 외(예: horizontal)는 전체를 1그룹으로
@@ -19937,11 +19915,9 @@
                 var _timer = null;
                 var DEBOUNCE_MS = 150;
     
-                // 2026-12-08 S: 스크립트 수정 (높이 보정)
                 function getGroupSize(){
                     return PFAdjust_getCols();
                 }
-                // 2026-12-08 E: 스크립트 수정 (높이 보정)
     
                 function maxHeightOf(list){
                     var maxH = 0, i, el, h;
@@ -19963,7 +19939,6 @@
                         var wrap = carousel.querySelector('.swiper-wrapper');
                         if (!wrap) continue;
     
-                        // 2026-12-08 #2 S: 스크립트 수정 (행별 높이 보정)
                         PFAdjust_row_watch(carousel);
                         if (!PFAdjust_visible(wrap)) continue;
                         var slides = PFAdjust_getVisibleSlides(wrap);
@@ -19971,10 +19946,8 @@
                         PFAdjust_updateRowAreas(carousel, slides);
                         PFAdjust_resetHeights(wrap.querySelectorAll(CONTAINER_SEL));
                         if (!slides.length) continue;
-                        // 2026-12-08 #2 E: 스크립트 수정 (행별 높이 보정)
     
                         for (var i = 0; i < slides.length; i += group) {
-                            // 2026-12-08 #2 스크립트 추가 (상품명/SKU 행별 높이)
                             PFAdjust_row_alignTitles(slides.slice(i, i + group));
                             var boxes = [];
                             var g, e;
@@ -20000,7 +19973,6 @@
                     var ci;
                     for (ci=0;ci<carousels.length;ci++){
                         var scope = carousels[ci];
-                        // 2026-12-08 #2 S: 스크립트 추가 (horizontal 상품명/빈 영역)
                         var wrap = scope.querySelector('.swiper-wrapper');
                         if (!wrap) continue;
                         PFAdjust_row_watch(scope);
@@ -20010,7 +19982,6 @@
                         PFAdjust_updateRowAreas(scope, slides);
                         PFAdjust_row_alignTitles(slides);
                         var containers = PFAdjust_row_fields(slides, CONTAINER_SEL);
-                        // 2026-12-08 #2 E: 스크립트 추가 (horizontal 상품명/빈 영역)
                         if (!containers.length) continue;
                         PFAdjust_resetHeights(containers);
     
@@ -20051,7 +20022,6 @@
                     _timer = setTimeout(function(){ _doAdjustHeights(root); }, DEBOUNCE_MS);
                 }
     
-                // 2026-12-08 #2 S: 스크립트 수정 (리사이즈)
                 var verticalResizeTimer = null;
                 window.addEventListener('resize', function(){
                     if (verticalResizeTimer) clearTimeout(verticalResizeTimer);
@@ -20062,7 +20032,6 @@
                 if (document.fonts && document.fonts.ready) {
                     document.fonts.ready.then(function(){ _doAdjustHeights(null); });
                 }
-                // 2026-12-08 #2 E: 스크립트 수정 (리사이즈)
                 PFAdjust.Run = PFAdjust.Run || {};
                 PFAdjust.Run._doAdjustHeights = _doAdjustHeights;
                 PFAdjust.Run._doAdjustHeightsDebounced = _doAdjustHeightsDebounced;
@@ -20076,7 +20045,6 @@
             PFAdjust.Run.adjustHeightsDebounced = function(root){ PFAdjust.Run._doAdjustHeightsDebounced(root || null); return { ok:true, action:'adjustHeightsDebounced', scheduled:true }; };
         
             // 3) 툴팁 바인딩(접근성 토글 포함) — 캐러셀별 동작
-            // 2026-11-05 스크립트 수정 시작
             PFAdjust.Exec.bindTooltips = function(root) {
                 var state = PFAdjust;
                 var prefix = 'pfadjust-price-tooltip-';
@@ -20395,7 +20363,6 @@
                 }
                 return { ok: true, action: 'bindTooltips', bound: boundCount };
             };
-            // 2026-11-05 스크립트 수정 끝
 
             // 4) 탭 초기화 (여러 컴포넌트) — 캐러셀별
             PFAdjust.Exec.initTabs = function(root){
@@ -20966,13 +20933,11 @@
                     var swiperEl = container.querySelector('.swiper-container');
                     if(!swiperEl) continue;
 
-                    // 2026-12-08 #2 S: 스크립트 수정 (기존 Swiper 갱신)
                     if (swiperEl.swiper && !swiperEl.swiper.destroyed &&
                         typeof swiperEl.swiper.update === 'function') {
                         swiperEl.swiper.update();
                         continue;
                     }
-                    // 2026-12-08 #2 E: 스크립트 수정 (기존 Swiper 갱신)
                     container.removeAttribute('data-swiper-initialized');
 
                     if (!swiperEl.id || swiperEl.id === '') {
@@ -21021,7 +20986,6 @@
             // 최종 동작:
             // - 그룹 안의 모든 .purchase__desc 가 (1) 요소가 없거나, 또는 (2) hidden 클래스를 가지고 있거나, 또는 (3) 텍스트 내용이 공백뿐인 경우 → 그 그룹의 .purchase__desc 에 style="display:none" 추가
             // vertical AI 구독/포인트는 행 단위로 처리
-            // 2026-12-08 #2 S: 스크립트 수정 (구매 설명문)
             PFAdjust.Exec.updatePurchaseSubsHidden = function(root){
                 var carousels = PFAdjust_collectCarousels(root, null);
                 var processedDesc = 0;
@@ -21036,7 +21000,6 @@
                 }
                 return { ok:true, action:'updatePurchaseSubsHidden', processedDesc:processedDesc, cols:PFAdjust_getCols() };
             };
-            // 2026-12-08 #2 E: 스크립트 수정 (구매 설명문)
 
             // 커스텀 이벤트 바인딩 (5개 + 통합)
             // - ev.detail.root 가 문자열/Element/없음 모두 허용
@@ -21150,7 +21113,6 @@
         PFAdjust.Run.initTabs('#exampleComponent2');
         PFAdjust.Run.initHorizontalSwipers('#exampleComponent2');
 
-        // 2025-11-25 예시: AI 구독 hidden 재계산
         PFAdjust.Event.emit('pfadjust:exec:updatePurchaseSubsHidden', '#exampleComponent1');
         PFAdjust.Run.updatePurchaseSubsHidden('#exampleComponent2');
 
