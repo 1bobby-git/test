@@ -18409,7 +18409,9 @@
                         if (!el) return false;
                         if (record.type === 'attributes') {
                             if (record.attributeName === 'data-use-tag' || record.attributeName === 'hidden') return true;
-                            var selectors = PM_row_areaSelectors.join(',') + ',.sku-code,.swiper-slide';
+                            // 2026-12-15 S: 스크립트 수정 (상품 카드 행 노출 변경 감지)
+                            var selectors = PM_row_areaSelectors.join(',') + ',.sku-code,.swiper-slide,.pf-product-card__row';
+                            // 2026-12-15 E: 스크립트 수정 (상품 카드 행 노출 변경 감지)
                             if (record.attributeName === 'class') {
                                 if (!el.matches(selectors)) return false;
                                 var old = (record.oldValue || '').split(/\s+/);
@@ -18417,8 +18419,10 @@
                                     return (old.indexOf(name) !== -1) !== el.classList.contains(name);
                                 });
                             }
+                            // 2026-12-15 S: 스크립트 수정 (상품 카드 행 display 변경 감지)
                             if (record.attributeName === 'style' &&
-                                el.matches('.swiper-slide,.pf-category-panel,.pf-category-list,.swiper-wrapper')) {
+                                el.matches('.swiper-slide,.pf-category-panel,.pf-category-list,.swiper-wrapper,.pf-product-card__row')) {
+                                // 2026-12-15 E: 스크립트 수정 (상품 카드 행 display 변경 감지)
                                 var before = (record.oldValue || '').match(/(?:^|;)\s*display\s*:\s*([^;]+)/i);
                                 return (before ? before[1].trim() : '') !== el.style.getPropertyValue('display');
                             }
@@ -18504,6 +18508,80 @@
                 return { ok:true, action:'hideOffTags', changed:changed, cols:0 };
             };
 
+            // 2026-12-15 S: 스크립트 추가 (상품 정보 시작 위치 및 전체 높이 보정)
+            function PM_alignProductInfo(containers){
+                var items = [], maxBefore = 0, maxAfter = 0, maxH = 0;
+                var infoSelector = '.pf-product-card__row.product-info-wrap';
+
+                // 이전 보정값 복구 후 상품 정보 위/아래의 실제 높이를 측정
+                for (var i = 0; i < containers.length; i++) {
+                    var box = containers[i];
+                    PM_row_restore(box, 'padding-bottom');
+                    var rows = box.querySelectorAll(infoSelector);
+                    for (var j = 0; j < rows.length; j++) PM_row_restore(rows[j], 'margin-top');
+                }
+                for (var i = 0; i < containers.length; i++) {
+                    var box = containers[i];
+                    if (!isVisible(box)) continue;
+                    var rect = box.getBoundingClientRect();
+                    var css = window.getComputedStyle(box);
+                    var info = box.querySelector(infoSelector);
+                    var item = { box:box, height:rect.height, info:null,
+                        paddingBottom:parseFloat(css.paddingBottom) || 0 };
+                    maxH = Math.max(maxH, rect.height);
+                    if (info && isVisible(info)) {
+                        item.info = info;
+                        item.before = Math.max(0, info.getBoundingClientRect().top - rect.top);
+                        item.after = Math.max(0, rect.height - item.before);
+                        item.marginTop = parseFloat(window.getComputedStyle(info).marginTop) || 0;
+                        maxBefore = Math.max(maxBefore, item.before);
+                        maxAfter = Math.max(maxAfter, item.after);
+                    }
+                    items.push(item);
+                }
+
+                // 각 영역의 최댓값을 합산해 전체 높이와 상품 정보 시작 위치를 함께 보정
+                var targetH = Math.ceil(Math.max(maxH, maxBefore + maxAfter));
+                if (!targetH) return;
+                items.forEach(function(item){
+                    if (!item.info) return;
+                    PM_row_set(item.info, 'margin-top', (item.marginTop + maxBefore - item.before) + 'px');
+                });
+                items.forEach(function(item){
+                    if (!item.info) return;
+                    // 인접 행의 margin 상쇄가 있는 경우 실제 위치를 확인한 뒤 추가 보정
+                    var gap = maxBefore - (item.info.getBoundingClientRect().top - item.box.getBoundingClientRect().top);
+                    if (gap > 0.1) {
+                        var margin = parseFloat(window.getComputedStyle(item.info).marginTop) || 0;
+                        var prev = item.info.previousElementSibling;
+                        while (prev && window.getComputedStyle(prev).display === 'none') prev = prev.previousElementSibling;
+                        var prevMargin = prev ? parseFloat(window.getComputedStyle(prev).marginBottom) || 0 : 0;
+                        PM_row_set(item.info, 'margin-top', (Math.max(margin, prevMargin) + gap) + 'px');
+                    }
+                });
+
+                // 남은 공간은 하단 여백에 반영하여 flex 자동 배치로 시작 위치가 밀리지 않게 함
+                items.forEach(function(item){
+                    item.naturalH = item.box.getBoundingClientRect().height;
+                    targetH = Math.max(targetH, Math.ceil(item.naturalH));
+                });
+                items.forEach(function(item){
+                    if (!item.info) return;
+                    PM_row_set(item.box, 'padding-bottom', (item.paddingBottom + Math.max(0, targetH - item.naturalH)) + 'px');
+                });
+                items.forEach(function(item){
+                    var css = window.getComputedStyle(item.box);
+                    var height = targetH;
+                    if (css.boxSizing !== 'border-box') {
+                        ['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].forEach(function(key){
+                            height -= parseFloat(css[key]) || 0;
+                        });
+                    }
+                    item.box.style.height = Math.max(0, height) + 'px';
+                });
+            }
+            // 2026-12-15 E: 스크립트 추가 (상품 정보 시작 위치 및 전체 높이 보정)
+
             // ========== 2. adjustHeights ==========
             // 캐러셀 내 .js-adjust-height 높이 통일
             (function(){
@@ -18529,18 +18607,9 @@
                         if(!containers.length) continue;
                         resetHeights(containers);
 
-                        var maxH = 0, h;
-                        for(var i = 0; i < containers.length; i++){
-                            if(!isVisible(containers[i])) continue;
-                            h = rectH(containers[i]);
-                            if(h > maxH) maxH = h;
-                        }
-                        if(maxH > 0){
-                            for(var j = 0; j < containers.length; j++){
-                                if(!isVisible(containers[j])) continue;
-                                containers[j].style.height = maxH + 'px';
-                            }
-                        }
+                        // 2026-12-15 S: 스크립트 수정 (상품 정보 시작 위치 및 전체 높이 보정)
+                        PM_alignProductInfo(containers);
+                        // 2026-12-15 E: 스크립트 수정 (상품 정보 시작 위치 및 전체 높이 보정)
                     }
                 }
 
@@ -19728,7 +19797,9 @@
                         if (!el) return false;
                         if (record.type === 'attributes') {
                             if (record.attributeName === 'data-use-tag' || record.attributeName === 'hidden') return true;
-                            var selectors = PFAdjust_row_areaSelectors.join(',') + ',.sku-code,.swiper-slide';
+                            // 2026-12-15 S: 스크립트 수정 (상품 카드 행 노출 변경 감지)
+                            var selectors = PFAdjust_row_areaSelectors.join(',') + ',.sku-code,.swiper-slide,.pf-product-card__row';
+                            // 2026-12-15 E: 스크립트 수정 (상품 카드 행 노출 변경 감지)
                             if (record.attributeName === 'class') {
                                 if (!el.matches(selectors)) return false;
                                 var old = (record.oldValue || '').split(/\s+/);
@@ -19736,8 +19807,10 @@
                                     return (old.indexOf(name) !== -1) !== el.classList.contains(name);
                                 });
                             }
+                            // 2026-12-15 S: 스크립트 수정 (상품 카드 행 display 변경 감지)
                             if (record.attributeName === 'style' &&
-                                el.matches('.swiper-slide,.pf-category-panel,.pf-category-list,.swiper-wrapper')) {
+                                el.matches('.swiper-slide,.pf-category-panel,.pf-category-list,.swiper-wrapper,.pf-product-card__row')) {
+                                // 2026-12-15 E: 스크립트 수정 (상품 카드 행 display 변경 감지)
                                 var before = (record.oldValue || '').match(/(?:^|;)\s*display\s*:\s*([^;]+)/i);
                                 return (before ? before[1].trim() : '') !== el.style.getPropertyValue('display');
                             }
@@ -19863,6 +19936,80 @@
                 return { ok:true, action:'hideOffTags', changed:changed, cols:0 };
             };
 
+            // 2026-12-15 S: 스크립트 추가 (상품 정보 시작 위치 및 전체 높이 보정)
+            function PFAdjust_alignProductInfo(containers){
+                var items = [], maxBefore = 0, maxAfter = 0, maxH = 0;
+                var infoSelector = '.pf-product-card__row.product-info-wrap';
+
+                // 이전 보정값 복구 후 상품 정보 위/아래의 실제 높이를 측정
+                for (var i = 0; i < containers.length; i++) {
+                    var box = containers[i];
+                    PFAdjust_row_restore(box, 'padding-bottom');
+                    var rows = box.querySelectorAll(infoSelector);
+                    for (var j = 0; j < rows.length; j++) PFAdjust_row_restore(rows[j], 'margin-top');
+                }
+                for (var i = 0; i < containers.length; i++) {
+                    var box = containers[i];
+                    if (!PFAdjust_visible(box)) continue;
+                    var rect = box.getBoundingClientRect();
+                    var css = window.getComputedStyle(box);
+                    var info = box.querySelector(infoSelector);
+                    var item = { box:box, height:rect.height, info:null,
+                        paddingBottom:parseFloat(css.paddingBottom) || 0 };
+                    maxH = Math.max(maxH, rect.height);
+                    if (info && PFAdjust_visible(info)) {
+                        item.info = info;
+                        item.before = Math.max(0, info.getBoundingClientRect().top - rect.top);
+                        item.after = Math.max(0, rect.height - item.before);
+                        item.marginTop = parseFloat(window.getComputedStyle(info).marginTop) || 0;
+                        maxBefore = Math.max(maxBefore, item.before);
+                        maxAfter = Math.max(maxAfter, item.after);
+                    }
+                    items.push(item);
+                }
+
+                // 각 영역의 최댓값을 합산해 전체 높이와 상품 정보 시작 위치를 함께 보정
+                var targetH = Math.ceil(Math.max(maxH, maxBefore + maxAfter));
+                if (!targetH) return;
+                items.forEach(function(item){
+                    if (!item.info) return;
+                    PFAdjust_row_set(item.info, 'margin-top', (item.marginTop + maxBefore - item.before) + 'px');
+                });
+                items.forEach(function(item){
+                    if (!item.info) return;
+                    // 인접 행의 margin 상쇄가 있는 경우 실제 위치를 확인한 뒤 추가 보정
+                    var gap = maxBefore - (item.info.getBoundingClientRect().top - item.box.getBoundingClientRect().top);
+                    if (gap > 0.1) {
+                        var margin = parseFloat(window.getComputedStyle(item.info).marginTop) || 0;
+                        var prev = item.info.previousElementSibling;
+                        while (prev && window.getComputedStyle(prev).display === 'none') prev = prev.previousElementSibling;
+                        var prevMargin = prev ? parseFloat(window.getComputedStyle(prev).marginBottom) || 0 : 0;
+                        PFAdjust_row_set(item.info, 'margin-top', (Math.max(margin, prevMargin) + gap) + 'px');
+                    }
+                });
+
+                // 남은 공간은 하단 여백에 반영하여 flex 자동 배치로 시작 위치가 밀리지 않게 함
+                items.forEach(function(item){
+                    item.naturalH = item.box.getBoundingClientRect().height;
+                    targetH = Math.max(targetH, Math.ceil(item.naturalH));
+                });
+                items.forEach(function(item){
+                    if (!item.info) return;
+                    PFAdjust_row_set(item.box, 'padding-bottom', (item.paddingBottom + Math.max(0, targetH - item.naturalH)) + 'px');
+                });
+                items.forEach(function(item){
+                    var css = window.getComputedStyle(item.box);
+                    var height = targetH;
+                    if (css.boxSizing !== 'border-box') {
+                        ['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].forEach(function(key){
+                            height -= parseFloat(css[key]) || 0;
+                        });
+                    }
+                    item.box.style.height = Math.max(0, height) + 'px';
+                });
+            }
+            // 2026-12-15 E: 스크립트 추가 (상품 정보 시작 위치 및 전체 높이 보정)
+
             // 2) 높이 조정(≤801px vertical=2열 행별, 그 외 해당 root 내부 통일)
             // - 내부 실행용 함수로 분리(재귀 방지)
             (function(){
@@ -19921,19 +20068,9 @@
     
                             PFAdjust_resetHeights(boxes);
     
-                            var maxH = 0;
-                            for (var b = 0; b < boxes.length; b++) {
-                                if (!PFAdjust_visible(boxes[b])) continue;
-                                var h = PFAdjust_rectH(boxes[b]);
-                                if (h > maxH) maxH = h;
-                            }
-    
-                            if (maxH > 0) {
-                                for (var b2 = 0; b2 < boxes.length; b2++) {
-                                    if (!PFAdjust_visible(boxes[b2])) continue;
-                                    boxes[b2].style.height = maxH + 'px';
-                                }
-                            }
+                            // 2026-12-15 S: 스크립트 수정 (상품 정보 시작 위치 및 전체 높이 보정)
+                            PFAdjust_alignProductInfo(boxes);
+                            // 2026-12-15 E: 스크립트 수정 (상품 정보 시작 위치 및 전체 높이 보정)
                         }
                     }
                 }
@@ -19957,18 +20094,9 @@
                         if (!containers.length) continue;
                         PFAdjust_resetHeights(containers);
     
-                        var i, maxH = 0, h;
-                        for (i=0;i<containers.length;i++){
-                            if (!PFAdjust_visible(containers[i])) continue;
-                            h = PFAdjust_rectH(containers[i]);
-                            if (h > maxH) maxH = h;
-                        }
-                        if (maxH > 0){
-                            for (i=0;i<containers.length;i++){
-                                if (!PFAdjust_visible(containers[i])) continue;
-                                containers[i].style.height = maxH + 'px';
-                            }
-                        }
+                        // 2026-12-15 S: 스크립트 수정 (상품 정보 시작 위치 및 전체 높이 보정)
+                        PFAdjust_alignProductInfo(containers);
+                        // 2026-12-15 E: 스크립트 수정 (상품 정보 시작 위치 및 전체 높이 보정)
                     }
                 }
     
