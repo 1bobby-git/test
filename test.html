@@ -18286,7 +18286,6 @@
                 '.pf-product-card__point-wrap', '.purchase__desc', '.ai-subs__desc'
             ];
             var PM_row_titleSelector = '.txt-area .title';
-            var PM_row_observers = new WeakMap();
 
             function PM_row_slides(wrap){
                 return Array.prototype.filter.call(wrap.children, function(slide){
@@ -18375,6 +18374,8 @@
                         if (isVisible(el)) max = Math.max(max, el.offsetHeight);
                     });
                     if (!max) return;
+                    // 2026-12-17 S: 스크립트 수정 (상품명 높이 측정과 적용 분리)
+                    var targets = [];
                     nodes.forEach(function(el){
                         if (!isVisible(el)) return;
                         var css = window.getComputedStyle(el), height = max;
@@ -18383,8 +18384,12 @@
                                 height -= parseFloat(css[key]) || 0;
                             });
                         }
-                        PM_row_set(el, 'min-height', Math.max(0, height) + 'px');
+                        targets.push({ el:el, height:Math.max(0, height) + 'px' });
                     });
+                    targets.forEach(function(target){
+                        PM_row_set(target.el, 'min-height', target.height);
+                    });
+                    // 2026-12-17 E: 스크립트 수정 (상품명 높이 측정과 적용 분리)
                 }
                 reset(titles);
                 reset(links);
@@ -18397,59 +18402,13 @@
                 equalize(titles);
             }
 
-            function PM_row_watch(carousel){
-                if (!window.MutationObserver || PM_row_observers.has(carousel)) return;
-                var scheduled = false;
-                var observer = new MutationObserver(function(records){
-                    var changed = records.some(function(record){
-                        var el = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-                        if (!el) return false;
-                        if (record.type === 'attributes') {
-                            if (record.attributeName === 'data-use-tag' || record.attributeName === 'hidden') return true;
-                            // 2026-12-15 S: 스크립트 수정 (상품 카드 행 노출 변경 감지)
-                            var selectors = PM_row_areaSelectors.join(',') + ',.sku-code,.swiper-slide,.pf-product-card__row';
-                            // 2026-12-15 E: 스크립트 수정 (상품 카드 행 노출 변경 감지)
-                            if (record.attributeName === 'class') {
-                                if (!el.matches(selectors)) return false;
-                                var old = (record.oldValue || '').split(/\s+/);
-                                return ['hidden','is-hidden'].some(function(name){
-                                    return (old.indexOf(name) !== -1) !== el.classList.contains(name);
-                                });
-                            }
-                            // 2026-12-15 S: 스크립트 수정 (상품 카드 행 display 변경 감지)
-                            if (record.attributeName === 'style' &&
-                                el.matches('.swiper-slide,.pf-category-panel,.pf-category-list,.swiper-wrapper,.pf-product-card__row')) {
-                                var before = (record.oldValue || '').match(/(?:^|;)\s*display\s*:\s*([^;]+)/i);
-                                // 높이/여백 변경만으로 재실행되지 않도록 display 값과 우선순위만 비교
-                                var oldDisplay = before ? before[1].replace(/\s*!important\s*$/i, '').trim() : '';
-                                var oldPriority = before && /!important\s*$/i.test(before[1]) ? 'important' : '';
-                                return oldDisplay !== el.style.getPropertyValue('display') ||
-                                    oldPriority !== el.style.getPropertyPriority('display');
-                                // 2026-12-15 E: 스크립트 수정 (상품 카드 행 display 변경 감지)
-                            }
-                            return false;
-                        }
-                        if (record.type === 'characterData') return !!el.closest('.swiper-slide');
-                        return !!el.closest('.swiper-wrapper,.pf-category-panel,.pf-category-list') ||
-                            Array.prototype.some.call(record.addedNodes, function(node){
-                                return node.nodeType === 1 && (node.matches('.swiper-wrapper,.swiper-slide') ||
-                                    !!node.querySelector('.swiper-wrapper,.swiper-slide'));
-                            });
-                    });
-                    if (!changed || scheduled) return;
-                    scheduled = true;
-                    setTimeout(function(){
-                        scheduled = false;
-                        if (document.documentElement.contains(carousel)) PM.Run.adjustHeights(carousel);
-                    }, 0);
-                });
-                observer.observe(carousel, { subtree:true, childList:true, characterData:true,
-                    attributes:true, attributeOldValue:true, attributeFilter:['class','hidden','style','data-use-tag'] });
-                PM_row_observers.set(carousel, observer);
-            }
+            // 2026-12-17 S: 스크립트 수정 (자동 DOM 감시 제거)
+            // MutationObserver 제거: AJAX 완료 후 명시적으로 adjustHeights 호출. 자체 DOM 변경은 재계산하지 않음.
+            // 2026-12-17 E: 스크립트 수정 (자동 DOM 감시 제거)
 
             // ========== 1. hideOffTags ==========
             // 전체 슬라이드에서 off 태그/빈 타이틀 태그 행 숨김
+            // 2026-12-17 S: 스크립트 수정 (hidden 클래스 중복 변경 방지)
             PM.Exec.hideOffTags = function(root){
                 var carousels = collectCarousels(root);
                 if(!carousels.length) return { ok:true, action:'hideOffTags', changed:0, cols:0 };
@@ -18468,11 +18427,8 @@
                     var slides = PM_row_slides(wrap);
                     if(!slides.length) continue;
 
-                    // 이전 hidden 원복
-                    var prevRows = wrap.querySelectorAll('.pf-product-card__row.hidden');
-                    for(var r = 0; r < prevRows.length; r++) prevRows[r].classList.remove('hidden');
-                    var prevTags = wrap.querySelectorAll('.pf-product-card__title-inner-tag.hidden');
-                    for(var t = 0; t < prevTags.length; t++) prevTags[t].classList.remove('hidden');
+                    // 최종 숨김 대상을 먼저 수집하여 클래스가 실제 달라질 때만 변경
+                    var hiddenItems = new Set();
 
                     // 전체 슬라이드를 하나의 그룹으로 처리 (horizontal)
 
@@ -18487,7 +18443,7 @@
                             var tagEl = slides[a].querySelector('[data-use-tag]');
                             if(tagEl) row = closestByClass(tagEl, 'pf-product-card__row');
                             if(!row) row = slides[a].querySelector('.pf-product-card__row');
-                            if(row && !row.classList.contains('hidden')){ row.classList.add('hidden'); changed++; }
+                            if(row) hiddenItems.add(row);
                         }
                     }
 
@@ -18500,13 +18456,28 @@
                     if(allEmpty){
                         for(var d = 0; d < slides.length; d++){
                             var tag2 = slides[d].querySelector('.pf-product-card__title-inner-tag');
-                            if(tag2 && !tag2.classList.contains('hidden')){ tag2.classList.add('hidden'); changed++; }
+                            if(tag2) hiddenItems.add(tag2);
                         }
                     }
+
+                    var previous = wrap.querySelectorAll('.pf-product-card__row.hidden,.pf-product-card__title-inner-tag.hidden');
+                    for (var r = 0; r < previous.length; r++) {
+                        if (!hiddenItems.has(previous[r])) {
+                            previous[r].classList.remove('hidden');
+                            changed++;
+                        }
+                    }
+                    hiddenItems.forEach(function(el){
+                        if (!el.classList.contains('hidden')) {
+                            el.classList.add('hidden');
+                            changed++;
+                        }
+                    });
                 }
 
                 return { ok:true, action:'hideOffTags', changed:changed, cols:0 };
             };
+            // 2026-12-17 E: 스크립트 수정 (hidden 클래스 중복 변경 방지)
 
             // 2026-12-15 S: 스크립트 수정 (상품 정보 하단 기준 높이 보정)
             function PM_alignProductInfo(containers){
@@ -18573,13 +18544,13 @@
                 var _timer = null;
                 var DEBOUNCE = 150;
 
-                function apply(root){
-                    var carousels = collectCarousels(root);
+                // 2026-12-17 S: 스크립트 수정 (중복 제거된 캐러셀만 높이 보정)
+                function apply(carousels){
+                // 2026-12-17 E: 스크립트 수정 (중복 제거된 캐러셀만 높이 보정)
                     for(var c = 0; c < carousels.length; c++){
                         var carousel = carousels[c];
                         var wrap = carousel.querySelector('.swiper-wrapper');
                         if (!wrap) continue;
-                        PM_row_watch(carousel);
                         if (!isVisible(wrap)) continue;
                         var slides = PM_row_slides(wrap);
                         PM.Exec.hideOffTags(carousel);
@@ -18595,17 +18566,59 @@
                     }
                 }
 
-                function run(root){
-                    if(typeof requestAnimationFrame === 'function'){
-                        requestAnimationFrame(function(){ apply(root); });
-                    } else {
-                        setTimeout(function(){ apply(root); }, 16);
+                // 2026-12-17 S: 스크립트 수정 (동일 프레임 및 AJAX 호출 중복 방지)
+                var pendingRoots = [];
+                var debouncedRoots = [];
+                var framePending = false;
+
+                function enqueueRoot(list, root){
+                    if (!root) {
+                        list.length = 0;
+                        list.push(null);
+                    } else if (list.indexOf(null) === -1 && list.indexOf(root) === -1) {
+                        list.push(root);
                     }
                 }
-                function runDebounced(root){
-                    if(_timer) clearTimeout(_timer);
-                    _timer = setTimeout(function(){ run(root); }, DEBOUNCE);
+
+                function scheduleHeightFrame(){
+                    if (framePending || !pendingRoots.length) return;
+                    framePending = true;
+                    function flush(){
+                        framePending = false;
+                        var roots = pendingRoots;
+                        pendingRoots = [];
+                        var carousels = [];
+                        var seen = new Set();
+                        roots.forEach(function(root){
+                            collectCarousels(root).forEach(function(carousel){
+                                if (!seen.has(carousel)) {
+                                    seen.add(carousel);
+                                    carousels.push(carousel);
+                                }
+                            });
+                        });
+                        if (carousels.length) apply(carousels);
+                    }
+                    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
+                    else setTimeout(flush, 16);
                 }
+
+                function run(root){
+                    enqueueRoot(pendingRoots, root);
+                    scheduleHeightFrame();
+                }
+                function runDebounced(root){
+                    enqueueRoot(debouncedRoots, root);
+                    if (_timer) clearTimeout(_timer);
+                    _timer = setTimeout(function(){
+                        _timer = null;
+                        var roots = debouncedRoots;
+                        debouncedRoots = [];
+                        roots.forEach(function(root){ enqueueRoot(pendingRoots, root); });
+                        scheduleHeightFrame();
+                    }, DEBOUNCE);
+                }
+                // 2026-12-17 E: 스크립트 수정 (동일 프레임 및 AJAX 호출 중복 방지)
 
                 // 리사이즈 시 자동 재계산 (전역 1회 등록)
                 window.addEventListener('resize', function(){ runDebounced(null); });
@@ -19415,7 +19428,6 @@
                     if(!wrap) continue;
                     var slides = PM_row_slides(wrap);
                     PM_row_updateAreas(slides);
-                    PM_row_watch(carousels[c]);
                     processedDesc += PM_row_fields(slides, '.ai-subs__desc').filter(function(el){
                         return el.style.display === 'none';
                     }).length;
@@ -19468,25 +19480,16 @@
             PM.Run.all = function(root){ _runAll(root); return { ok:true, action:'all' }; };
 
             // ========== Init ==========
+            // 2026-12-17 S: 스크립트 수정 (중복 초기화 타이머 및 이벤트 제거)
+            var PM_pageOnceBound = false;
             PM.Init.pageOnce = function(){
+                if (PM_pageOnceBound) return;
+                PM_pageOnceBound = true;
                 window.addEventListener('load', function(){
                     _runAll(null);
-                    setTimeout(function(){ PM.Run.adjustHeights(null); }, 80);
-                    setTimeout(function(){ PM.Run.adjustHeights(null); }, 200);
-                    setTimeout(function(){ PM.Run.adjustHeights(null); }, 350);
-                    PM.Run.updateAISubsHidden(null);
-                });
-                if(DOC.fonts && DOC.fonts.ready && DOC.fonts.ready.then){
-                    DOC.fonts.ready.then(function(){
-                        PM.Run.adjustHeights(null);
-                        PM.Run.updateAISubsHidden(null);
-                    });
-                }
-                window.addEventListener('resize', function(){
-                    PM.Run.adjustHeightsDebounced(null);
-                    PM.Run.updateAISubsHidden(null);
-                });
+                }, { once:true });
             };
+            // 2026-12-17 E: 스크립트 수정 (중복 초기화 타이머 및 이벤트 제거)
 
             PM.Init.update = function(root){ _runAll(root); };
         })();
@@ -19590,7 +19593,6 @@
                 '.pf-product-card__point-wrap', '.purchase__desc', '.ai-subs__desc'
             ];
             var PFAdjust_row_titleSelector = '.txt-area .title';
-            var PFAdjust_row_observers = new WeakMap();
 
             function PFAdjust_getVisibleSlides(wrap){
                 return Array.prototype.filter.call(wrap.children, function(slide){
@@ -19679,6 +19681,8 @@
                         if (PFAdjust_visible(el)) max = Math.max(max, el.offsetHeight);
                     });
                     if (!max) return;
+                    // 2026-12-17 S: 스크립트 수정 (상품명 높이 측정과 적용 분리)
+                    var targets = [];
                     nodes.forEach(function(el){
                         if (!PFAdjust_visible(el)) return;
                         var css = window.getComputedStyle(el), height = max;
@@ -19687,8 +19691,12 @@
                                 height -= parseFloat(css[key]) || 0;
                             });
                         }
-                        PFAdjust_row_set(el, 'min-height', Math.max(0, height) + 'px');
+                        targets.push({ el:el, height:Math.max(0, height) + 'px' });
                     });
+                    targets.forEach(function(target){
+                        PFAdjust_row_set(target.el, 'min-height', target.height);
+                    });
+                    // 2026-12-17 E: 스크립트 수정 (상품명 높이 측정과 적용 분리)
                 }
                 reset(titles);
                 reset(links);
@@ -19701,56 +19709,9 @@
                 equalize(titles);
             }
 
-            function PFAdjust_row_watch(carousel){
-                if (!window.MutationObserver || PFAdjust_row_observers.has(carousel)) return;
-                var scheduled = false;
-                var observer = new MutationObserver(function(records){
-                    var changed = records.some(function(record){
-                        var el = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-                        if (!el) return false;
-                        if (record.type === 'attributes') {
-                            if (record.attributeName === 'data-use-tag' || record.attributeName === 'hidden') return true;
-                            // 2026-12-15 S: 스크립트 수정 (상품 카드 행 노출 변경 감지)
-                            var selectors = PFAdjust_row_areaSelectors.join(',') + ',.sku-code,.swiper-slide,.pf-product-card__row';
-                            // 2026-12-15 E: 스크립트 수정 (상품 카드 행 노출 변경 감지)
-                            if (record.attributeName === 'class') {
-                                if (!el.matches(selectors)) return false;
-                                var old = (record.oldValue || '').split(/\s+/);
-                                return ['hidden','is-hidden'].some(function(name){
-                                    return (old.indexOf(name) !== -1) !== el.classList.contains(name);
-                                });
-                            }
-                            // 2026-12-15 S: 스크립트 수정 (상품 카드 행 display 변경 감지)
-                            if (record.attributeName === 'style' &&
-                                el.matches('.swiper-slide,.pf-category-panel,.pf-category-list,.swiper-wrapper,.pf-product-card__row')) {
-                                var before = (record.oldValue || '').match(/(?:^|;)\s*display\s*:\s*([^;]+)/i);
-                                // 높이/여백 변경만으로 재실행되지 않도록 display 값과 우선순위만 비교
-                                var oldDisplay = before ? before[1].replace(/\s*!important\s*$/i, '').trim() : '';
-                                var oldPriority = before && /!important\s*$/i.test(before[1]) ? 'important' : '';
-                                return oldDisplay !== el.style.getPropertyValue('display') ||
-                                    oldPriority !== el.style.getPropertyPriority('display');
-                                // 2026-12-15 E: 스크립트 수정 (상품 카드 행 display 변경 감지)
-                            }
-                            return false;
-                        }
-                        if (record.type === 'characterData') return !!el.closest('.swiper-slide');
-                        return !!el.closest('.swiper-wrapper,.pf-category-panel,.pf-category-list') ||
-                            Array.prototype.some.call(record.addedNodes, function(node){
-                                return node.nodeType === 1 && (node.matches('.swiper-wrapper,.swiper-slide') ||
-                                    !!node.querySelector('.swiper-wrapper,.swiper-slide'));
-                            });
-                    });
-                    if (!changed || scheduled) return;
-                    scheduled = true;
-                    setTimeout(function(){
-                        scheduled = false;
-                        if (document.documentElement.contains(carousel)) PFAdjust.Run.adjustHeights(carousel);
-                    }, 0);
-                });
-                observer.observe(carousel, { subtree:true, childList:true, characterData:true,
-                    attributes:true, attributeOldValue:true, attributeFilter:['class','hidden','style','data-use-tag'] });
-                PFAdjust_row_observers.set(carousel, observer);
-            }
+            // 2026-12-17 S: 스크립트 수정 (자동 DOM 감시 제거)
+            // MutationObserver 제거: AJAX 완료 후 명시적으로 adjustHeights 호출. 자체 DOM 변경은 재계산하지 않음.
+            // 2026-12-17 E: 스크립트 수정 (자동 DOM 감시 제거)
 
             function PFAdjust_updateRowAreas(carousel, slides){
                 var cols = carousel.getAttribute('data-display-type') === 'vertical' ? PFAdjust_getCols() : slides.length;
@@ -19758,11 +19719,11 @@
                 for (var i = 0; i < slides.length; i += cols) {
                     PFAdjust_row_updateAreas(slides.slice(i, i + cols));
                 }
-                PFAdjust_row_watch(carousel);
             }
 
             // 1) 오프/오프 → hidden (exec)
             // - vertical 캐러셀만 대상
+            // 2026-12-17 S: 스크립트 수정 (hidden 클래스 중복 변경 방지)
             PFAdjust.Exec.hideOffTags = function(root){
                 var scope = PFAdjust_resolveRoot(root);
                 if (!scope) scope = document;
@@ -19791,15 +19752,8 @@
                     var isVertical = carousel.getAttribute('data-display-type') === 'vertical';
                     var cols = isVertical ? PFAdjust_getCols() : slides.length;
 
-                    // 이 함수가 붙인 hidden만 원복
-                    var prevRows = wrap.querySelectorAll('.pf-product-card__row.hidden');
-                    for (var r=0; r<prevRows.length; r++){
-                        prevRows[r].classList.remove('hidden');
-                    }
-                    var prevTitleTags = wrap.querySelectorAll('.pf-product-card__title-inner-tag.hidden');
-                    for (var t=0; t<prevTitleTags.length; t++){
-                        prevTitleTags[t].classList.remove('hidden');
-                    }
+                    // 최종 숨김 대상을 먼저 수집하여 클래스가 실제 달라질 때만 변경
+                    var hiddenItems = new Set();
 
                     // 그룹 단위 처리
                     for (var i=0; i<slides.length; i+=cols){
@@ -19822,10 +19776,7 @@
                                 var tagAny = groupSlides[g2].querySelector('[data-use-tag]');
                                 if (tagAny) row = PFAdjust_closestByClass(tagAny, 'pf-product-card__row');
                                 if (!row) row = groupSlides[g2].querySelector('.pf-product-card__row');
-                                if (row && !row.classList.contains('hidden')){
-                                    row.classList.add('hidden');
-                                    changed++;
-                                }
+                                if (row) hiddenItems.add(row);
                             }
                         }
 
@@ -19838,17 +19789,29 @@
                         if (allTitleEmpty){
                             for (var g4=0; g4<groupSlides.length; g4++){
                                 var tt = groupSlides[g4].querySelector('.pf-product-card__title-inner-tag');
-                                if (tt && !tt.classList.contains('hidden')){
-                                    tt.classList.add('hidden');
-                                    changed++;
-                                }
+                                if (tt) hiddenItems.add(tt);
                             }
                         }
                     }
+
+                    var previous = wrap.querySelectorAll('.pf-product-card__row.hidden,.pf-product-card__title-inner-tag.hidden');
+                    for (var r = 0; r < previous.length; r++) {
+                        if (!hiddenItems.has(previous[r])) {
+                            previous[r].classList.remove('hidden');
+                            changed++;
+                        }
+                    }
+                    hiddenItems.forEach(function(el){
+                        if (!el.classList.contains('hidden')) {
+                            el.classList.add('hidden');
+                            changed++;
+                        }
+                    });
                 }
 
                 return { ok:true, action:'hideOffTags', changed:changed, cols:0 };
             };
+            // 2026-12-17 E: 스크립트 수정 (hidden 클래스 중복 변경 방지)
 
             // 2026-12-15 S: 스크립트 수정 (상품 정보 하단 기준 높이 보정)
             function PFAdjust_alignProductInfo(containers){
@@ -19939,7 +19902,6 @@
                         var wrap = carousel.querySelector('.swiper-wrapper');
                         if (!wrap) continue;
     
-                        PFAdjust_row_watch(carousel);
                         if (!PFAdjust_visible(wrap)) continue;
                         var slides = PFAdjust_getVisibleSlides(wrap);
                         PFAdjust.Exec.hideOffTags(carousel);
@@ -19975,7 +19937,6 @@
                         var scope = carousels[ci];
                         var wrap = scope.querySelector('.swiper-wrapper');
                         if (!wrap) continue;
-                        PFAdjust_row_watch(scope);
                         if (!PFAdjust_visible(wrap)) continue;
                         var slides = PFAdjust_getVisibleSlides(wrap);
                         PFAdjust.Exec.hideOffTags(scope);
@@ -19991,16 +19952,17 @@
                     }
                 }
     
-                function applyForRoot(root){
-                    var verticalTargets = PFAdjust_collectCarousels(root, 'vertical');
-                    var allTargets      = PFAdjust_collectCarousels(root, null);
-    
+                // 2026-12-17 S: 스크립트 수정 (중복 제거된 캐러셀만 높이 보정)
+                function applyForRoot(allTargets){
+                    var verticalTargets = [];
                     var filteredOthers = [];
                     var i;
                     for (i=0;i<allTargets.length;i++){
                         var dt = allTargets[i].getAttribute('data-display-type');
-                        if (dt !== 'vertical') filteredOthers.push(allTargets[i]);
+                        if (dt === 'vertical') verticalTargets.push(allTargets[i]);
+                        else filteredOthers.push(allTargets[i]);
                     }
+                // 2026-12-17 E: 스크립트 수정 (중복 제거된 캐러셀만 높이 보정)
     
                     if (verticalTargets.length){
                         applyPerRow(verticalTargets);
@@ -20010,25 +19972,61 @@
                     }
                 }
     
-                function _doAdjustHeights(root){
-                    if (typeof requestAnimationFrame === 'function'){
-                        requestAnimationFrame(function(){ applyForRoot(root); });
-                    } else {
-                        setTimeout(function(){ applyForRoot(root); }, 16);
+                // 2026-12-17 S: 스크립트 수정 (동일 프레임 및 AJAX 호출 중복 방지)
+                var pendingRoots = [];
+                var debouncedRoots = [];
+                var framePending = false;
+
+                function enqueueRoot(list, root){
+                    if (!root) {
+                        list.length = 0;
+                        list.push(null);
+                    } else if (list.indexOf(null) === -1 && list.indexOf(root) === -1) {
+                        list.push(root);
                     }
                 }
-                function _doAdjustHeightsDebounced(root){
-                    if (_timer) clearTimeout(_timer);
-                    _timer = setTimeout(function(){ _doAdjustHeights(root); }, DEBOUNCE_MS);
+
+                function scheduleHeightFrame(){
+                    if (framePending || !pendingRoots.length) return;
+                    framePending = true;
+                    function flush(){
+                        framePending = false;
+                        var roots = pendingRoots;
+                        pendingRoots = [];
+                        var carousels = [];
+                        var seen = new Set();
+                        roots.forEach(function(root){
+                            PFAdjust_collectCarousels(root, null).forEach(function(carousel){
+                                if (!seen.has(carousel)) {
+                                    seen.add(carousel);
+                                    carousels.push(carousel);
+                                }
+                            });
+                        });
+                        if (carousels.length) applyForRoot(carousels);
+                    }
+                    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
+                    else setTimeout(flush, 16);
                 }
-    
-                var verticalResizeTimer = null;
-                window.addEventListener('resize', function(){
-                    if (verticalResizeTimer) clearTimeout(verticalResizeTimer);
-                    verticalResizeTimer = setTimeout(function(){
-                        applyForRoot(null);
+
+                function _doAdjustHeights(root){
+                    enqueueRoot(pendingRoots, root);
+                    scheduleHeightFrame();
+                }
+                function _doAdjustHeightsDebounced(root){
+                    enqueueRoot(debouncedRoots, root);
+                    if (_timer) clearTimeout(_timer);
+                    _timer = setTimeout(function(){
+                        _timer = null;
+                        var roots = debouncedRoots;
+                        debouncedRoots = [];
+                        roots.forEach(function(root){ enqueueRoot(pendingRoots, root); });
+                        scheduleHeightFrame();
                     }, DEBOUNCE_MS);
-                });
+                }
+
+                window.addEventListener('resize', function(){ _doAdjustHeightsDebounced(null); });
+                // 2026-12-17 E: 스크립트 수정 (동일 프레임 및 AJAX 호출 중복 방지)
                 if (document.fonts && document.fonts.ready) {
                     document.fonts.ready.then(function(){ _doAdjustHeights(null); });
                 }
@@ -21056,29 +21054,17 @@
             };
         
             // 페이지 로드 1회 실행(통합) — 선택자 미지정 → 전체 순회
+            // 2026-12-17 S: 스크립트 수정 (중복 초기화 타이머 및 이벤트 제거)
+            var PFAdjust_pageOnceBound = false;
             PFAdjust.Init.pageOnce = function(){
+                if (PFAdjust_pageOnceBound) return;
+                PFAdjust_pageOnceBound = true;
                 window.addEventListener('load', function(){
                     PFAdjust.Event.emit('pfadjust:exec:all', null);
-                    setTimeout(function(){ PFAdjust.Run.adjustHeights(null); }, 80);
-                    setTimeout(function(){ PFAdjust.Run.adjustHeights(null); }, 200);
-                    setTimeout(function(){ PFAdjust.Run.adjustHeights(null); }, 350);
-    
-                    PFAdjust.Run.updatePurchaseSubsHidden(null);
-                });
-        
-                if (document.fonts && document.fonts.ready && document.fonts.ready.then){
-                    document.fonts.ready.then(function(){ 
-                        PFAdjust.Run.adjustHeights(null);
-                        PFAdjust.Run.updatePurchaseSubsHidden(null);
-                    });
-                }
-        
-                window.addEventListener('resize', function(){
-                    PFAdjust.Run.adjustHeightsDebounced(null);
-                    PFAdjust.Run.updatePurchaseSubsHidden(null);
-                });
+                }, { once:true });
             };
-        
+            // 2026-12-17 E: 스크립트 수정 (중복 초기화 타이머 및 이벤트 제거)
+
             // 비동기 갱신 시 호출
             // - root: '.cp-pf-carousel.num1' 같은 문자열/해당 Element/생략(전체)
             PFAdjust.Init.update = function(root){
