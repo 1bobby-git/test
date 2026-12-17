@@ -18286,6 +18286,9 @@
                 '.pf-product-card__point-wrap', '.purchase__desc', '.ai-subs__desc'
             ];
             var PM_row_titleSelector = '.txt-area .title';
+            // 2026-12-17 S: 스크립트 수정 (자동 DOM 감시 제거)
+            // 삭제: var PM_row_observers = new WeakMap();
+            // 2026-12-17 E: 스크립트 수정 (자동 DOM 감시 제거)
 
             function PM_row_slides(wrap){
                 return Array.prototype.filter.call(wrap.children, function(slide){
@@ -18408,7 +18411,6 @@
 
             // ========== 1. hideOffTags ==========
             // 전체 슬라이드에서 off 태그/빈 타이틀 태그 행 숨김
-            // 2026-12-17 S: 스크립트 수정 (hidden 클래스 중복 변경 방지)
             PM.Exec.hideOffTags = function(root){
                 var carousels = collectCarousels(root);
                 if(!carousels.length) return { ok:true, action:'hideOffTags', changed:0, cols:0 };
@@ -18427,8 +18429,10 @@
                     var slides = PM_row_slides(wrap);
                     if(!slides.length) continue;
 
+                    // 2026-12-17 S: 스크립트 수정 (hidden 클래스 초기화 제거 및 대상 수집)
                     // 최종 숨김 대상을 먼저 수집하여 클래스가 실제 달라질 때만 변경
                     var hiddenItems = new Set();
+                    // 2026-12-17 E: 스크립트 수정 (hidden 클래스 초기화 제거 및 대상 수집)
 
                     // 전체 슬라이드를 하나의 그룹으로 처리 (horizontal)
 
@@ -18443,7 +18447,9 @@
                             var tagEl = slides[a].querySelector('[data-use-tag]');
                             if(tagEl) row = closestByClass(tagEl, 'pf-product-card__row');
                             if(!row) row = slides[a].querySelector('.pf-product-card__row');
+                            // 2026-12-17 S: 스크립트 수정 (hidden 대상 수집)
                             if(row) hiddenItems.add(row);
+                            // 2026-12-17 E: 스크립트 수정 (hidden 대상 수집)
                         }
                     }
 
@@ -18456,10 +18462,13 @@
                     if(allEmpty){
                         for(var d = 0; d < slides.length; d++){
                             var tag2 = slides[d].querySelector('.pf-product-card__title-inner-tag');
+                            // 2026-12-17 S: 스크립트 수정 (hidden 대상 수집)
                             if(tag2) hiddenItems.add(tag2);
+                            // 2026-12-17 E: 스크립트 수정 (hidden 대상 수집)
                         }
                     }
 
+                    // 2026-12-17 S: 스크립트 수정 (hidden 상태 변경 시에만 클래스 적용)
                     var previous = wrap.querySelectorAll('.pf-product-card__row.hidden,.pf-product-card__title-inner-tag.hidden');
                     for (var r = 0; r < previous.length; r++) {
                         if (!hiddenItems.has(previous[r])) {
@@ -18473,11 +18482,11 @@
                             changed++;
                         }
                     });
+                    // 2026-12-17 E: 스크립트 수정 (hidden 상태 변경 시에만 클래스 적용)
                 }
 
                 return { ok:true, action:'hideOffTags', changed:changed, cols:0 };
             };
-            // 2026-12-17 E: 스크립트 수정 (hidden 클래스 중복 변경 방지)
 
             // 2026-12-15 S: 스크립트 수정 (상품 정보 하단 기준 높이 보정)
             function PM_alignProductInfo(containers){
@@ -18551,6 +18560,9 @@
                         var carousel = carousels[c];
                         var wrap = carousel.querySelector('.swiper-wrapper');
                         if (!wrap) continue;
+                        // 2026-12-17 S: 스크립트 수정 (자동 DOM 감시 제거)
+                        // 삭제: PM_row_watch(carousel);
+                        // 2026-12-17 E: 스크립트 수정 (자동 DOM 감시 제거)
                         if (!isVisible(wrap)) continue;
                         var slides = PM_row_slides(wrap);
                         PM.Exec.hideOffTags(carousel);
@@ -19428,6 +19440,9 @@
                     if(!wrap) continue;
                     var slides = PM_row_slides(wrap);
                     PM_row_updateAreas(slides);
+                    // 2026-12-17 S: 스크립트 수정 (자동 DOM 감시 제거)
+                    // 삭제: PM_row_watch(carousels[c]);
+                    // 2026-12-17 E: 스크립트 수정 (자동 DOM 감시 제거)
                     processedDesc += PM_row_fields(slides, '.ai-subs__desc').filter(function(el){
                         return el.style.display === 'none';
                     }).length;
@@ -19593,6 +19608,9 @@
                 '.pf-product-card__point-wrap', '.purchase__desc', '.ai-subs__desc'
             ];
             var PFAdjust_row_titleSelector = '.txt-area .title';
+            // 2026-12-17 S: 스크립트 수정 (자동 DOM 감시 제거)
+            // 삭제: var PFAdjust_row_observers = new WeakMap();
+            // 2026-12-17 E: 스크립트 수정 (자동 DOM 감시 제거)
 
             function PFAdjust_getVisibleSlides(wrap){
                 return Array.prototype.filter.call(wrap.children, function(slide){
@@ -19719,11 +19737,13 @@
                 for (var i = 0; i < slides.length; i += cols) {
                     PFAdjust_row_updateAreas(slides.slice(i, i + cols));
                 }
+                // 2026-12-17 S: 스크립트 수정 (자동 DOM 감시 제거)
+                // 삭제: PFAdjust_row_watch(carousel);
+                // 2026-12-17 E: 스크립트 수정 (자동 DOM 감시 제거)
             }
 
             // 1) 오프/오프 → hidden (exec)
             // - vertical 캐러셀만 대상
-            // 2026-12-17 S: 스크립트 수정 (hidden 클래스 중복 변경 방지)
             PFAdjust.Exec.hideOffTags = function(root){
                 var scope = PFAdjust_resolveRoot(root);
                 if (!scope) scope = document;
@@ -19752,8 +19772,10 @@
                     var isVertical = carousel.getAttribute('data-display-type') === 'vertical';
                     var cols = isVertical ? PFAdjust_getCols() : slides.length;
 
+                    // 2026-12-17 S: 스크립트 수정 (hidden 클래스 초기화 제거 및 대상 수집)
                     // 최종 숨김 대상을 먼저 수집하여 클래스가 실제 달라질 때만 변경
                     var hiddenItems = new Set();
+                    // 2026-12-17 E: 스크립트 수정 (hidden 클래스 초기화 제거 및 대상 수집)
 
                     // 그룹 단위 처리
                     for (var i=0; i<slides.length; i+=cols){
@@ -19776,7 +19798,9 @@
                                 var tagAny = groupSlides[g2].querySelector('[data-use-tag]');
                                 if (tagAny) row = PFAdjust_closestByClass(tagAny, 'pf-product-card__row');
                                 if (!row) row = groupSlides[g2].querySelector('.pf-product-card__row');
+                                // 2026-12-17 S: 스크립트 수정 (hidden 대상 수집)
                                 if (row) hiddenItems.add(row);
+                                // 2026-12-17 E: 스크립트 수정 (hidden 대상 수집)
                             }
                         }
 
@@ -19789,11 +19813,14 @@
                         if (allTitleEmpty){
                             for (var g4=0; g4<groupSlides.length; g4++){
                                 var tt = groupSlides[g4].querySelector('.pf-product-card__title-inner-tag');
+                                // 2026-12-17 S: 스크립트 수정 (hidden 대상 수집)
                                 if (tt) hiddenItems.add(tt);
+                                // 2026-12-17 E: 스크립트 수정 (hidden 대상 수집)
                             }
                         }
                     }
 
+                    // 2026-12-17 S: 스크립트 수정 (hidden 상태 변경 시에만 클래스 적용)
                     var previous = wrap.querySelectorAll('.pf-product-card__row.hidden,.pf-product-card__title-inner-tag.hidden');
                     for (var r = 0; r < previous.length; r++) {
                         if (!hiddenItems.has(previous[r])) {
@@ -19807,11 +19834,11 @@
                             changed++;
                         }
                     });
+                    // 2026-12-17 E: 스크립트 수정 (hidden 상태 변경 시에만 클래스 적용)
                 }
 
                 return { ok:true, action:'hideOffTags', changed:changed, cols:0 };
             };
-            // 2026-12-17 E: 스크립트 수정 (hidden 클래스 중복 변경 방지)
 
             // 2026-12-15 S: 스크립트 수정 (상품 정보 하단 기준 높이 보정)
             function PFAdjust_alignProductInfo(containers){
@@ -19902,6 +19929,9 @@
                         var wrap = carousel.querySelector('.swiper-wrapper');
                         if (!wrap) continue;
     
+                        // 2026-12-17 S: 스크립트 수정 (자동 DOM 감시 제거)
+                        // 삭제: PFAdjust_row_watch(carousel);
+                        // 2026-12-17 E: 스크립트 수정 (자동 DOM 감시 제거)
                         if (!PFAdjust_visible(wrap)) continue;
                         var slides = PFAdjust_getVisibleSlides(wrap);
                         PFAdjust.Exec.hideOffTags(carousel);
@@ -19937,6 +19967,9 @@
                         var scope = carousels[ci];
                         var wrap = scope.querySelector('.swiper-wrapper');
                         if (!wrap) continue;
+                        // 2026-12-17 S: 스크립트 수정 (자동 DOM 감시 제거)
+                        // 삭제: PFAdjust_row_watch(scope);
+                        // 2026-12-17 E: 스크립트 수정 (자동 DOM 감시 제거)
                         if (!PFAdjust_visible(wrap)) continue;
                         var slides = PFAdjust_getVisibleSlides(wrap);
                         PFAdjust.Exec.hideOffTags(scope);
